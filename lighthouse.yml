@@ -1,0 +1,37 @@
+# 腾讯云Lighthouse部署配置
+# 请在部署前配置以下环境变量
+
+name: genshin-wish-tracker
+version: 1.0.0
+
+# 构建配置
+build:
+  # 安装依赖
+  install:
+    - npm install
+  
+  # 构建命令（本应用不需要构建步骤）
+  command: echo "Build complete"
+
+# 启动配置
+start:
+  command: npm start
+  port: 3000
+
+# 环境变量
+env:
+  NODE_ENV: production
+  PORT: 3000
+  # 请替换为您的MongoDB连接字符串
+  # MONGODB_URI: mongodb://your-mongodb-uri
+  # 请替换为您的JWT密钥
+  # JWT_SECRET: your-secret-key
+
+# 静态文件（可选，如果由Node.js服务）
+static:
+  public: ./public
+
+# 健康检查
+healthcheck:
+  path: /api/health
+  port: 3000

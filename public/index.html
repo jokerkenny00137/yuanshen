@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>原神抽卡记录 - 祈愿追踪系统</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/themes.css">
+  <style>
+    /* 记录模式选择样式 */
+    .mode-options {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .mode-option {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+    }
+    
+    .mode-option:hover {
+      border-color: var(--primary-gold);
+      transform: translateY(-2px);
+    }
+    
+    .mode-option.selected {
+      border-color: var(--primary-gold);
+      background: linear-gradient(135deg, rgba(201, 162, 39, 0.1), rgba(201, 162, 39, 0.05));
+      box-shadow: 0 0 20px rgba(201, 162, 39, 0.2);
+    }
+    
+    .mode-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+    
+    .mode-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--primary-gold);
+      margin-bottom: 0.5rem;
+    }
+    
+    .mode-desc {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    
+    /* 简洁模式统计卡片调整 */
+    .simple-mode .stat-card:nth-child(3),
+    .simple-mode .stat-card:nth-child(4) {
+      display: none;
+    }
+    
+    /* 当前模式指示器 */
+    .mode-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      background: rgba(201, 162, 39, 0.1);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: var(--primary-gold);
+      margin-left: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .mode-indicator:hover {
+      background: rgba(201, 162, 39, 0.2);
+      border-color: var(--primary-gold);
+    }
+
+    /* 导航栏下拉菜单样式 */
+    .nav-dropdown {
+      position: relative;
+    }
+
+    .nav-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      min-width: 150px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      display: none;
+      margin-top: 0.5rem;
+      overflow: hidden;
+    }
+
+    .nav-dropdown-menu.show {
+      display: block;
+      animation: dropdownSlide 0.2s ease;
+    }
+
+    @keyframes dropdownSlide {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .dropdown-item {
+      display: block;
+      padding: 0.75rem 1rem;
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: all 0.2s;
+      border-left: 3px solid transparent;
+    }
+
+    .dropdown-item:hover {
+      background: rgba(201, 162, 39, 0.1);
+      color: var(--primary-gold);
+    }
+
+    .dropdown-item.active {
+      background: rgba(201, 162, 39, 0.15);
+      color: var(--primary-gold);
+      border-left-color: var(--primary-gold);
+    }
+
+    .dropdown-arrow {
+      font-size: 0.7rem;
+      margin-left: 0.25rem;
+      transition: transform 0.2s;
+    }
+
+    .nav-dropdown.show .dropdown-arrow {
+      transform: rotate(180deg);
+    }
+
+    /* 手机端下拉菜单适配 */
+    @media (max-width: 768px) {
+      .nav-dropdown-menu {
+        position: static;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        margin-top: 0;
+        margin-left: 1rem;
+        border-left: 2px solid var(--border-color);
+      }
+
+      .dropdown-item {
+        padding: 0.5rem 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 粒子背景 -->
+  <div class="particles" id="particles"></div>
+
+  <!-- 新春灯笼装饰 -->
+  <div class="spring-lantern left" id="springLanternLeft" style="display: none;"></div>
+  <div class="spring-lantern right" id="springLanternRight" style="display: none;"></div>
+  
+  <!-- 导航栏 -->
+  <nav class="navbar">
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <span>祈愿追踪</span>
+    </div>
+    <div class="nav-links">
+      <!-- 概览下拉菜单 -->
+      <div class="nav-dropdown" id="overviewDropdown">
+        <a href="#" class="nav-dropdown-toggle active" onclick="toggleDropdown(event)">
+          📊 概览 <span class="dropdown-arrow">▼</span>
+        </a>
+        <div class="nav-dropdown-menu">
+          <a href="#" class="dropdown-item active" data-tab="dashboard" onclick="selectTab(event, 'dashboard')">📊 概览</a>
+          <a href="#" class="dropdown-item" data-tab="records" onclick="selectTab(event, 'records')">📝 记录</a>
+          <a href="#" class="dropdown-item" data-tab="stats" onclick="selectTab(event, 'stats')">📈 统计</a>
+          <a href="#" class="dropdown-item" data-tab="timeline" onclick="selectTab(event, 'timeline')">⏱️ 时间线</a>
+        </div>
+      </div>
+      <a href="/simulator">🎲 抽卡模拟</a>
+      <a href="/settings">⚙️ 设置</a>
+      <a href="/admin" id="admin-nav-link" style="display: none;">🔧 管理</a>
+    </div>
+    <div class="user-menu">
+      <span class="username" id="username"></span>
+      <button class="btn btn-sm btn-secondary" onclick="API.logout()">退出</button>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <div class="container">
+    <!-- 概览页 -->
+    <div id="dashboard-tab" class="tab-content active">
+      <div class="section-header">
+        <h2 class="section-title">📊 祈愿概览</h2>
+        <button class="btn btn-primary" onclick="openModal(null)">+ 添加记录</button>
+      </div>
+      
+      <!-- 统计卡片 -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-icon">🎲</div>
+          <div class="stat-value" id="totalWishes">0</div>
+          <div class="stat-label">总抽卡数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-value" id="total5Star">0</div>
+          <div class="stat-label">五星总数</div>
+        </div>
+        <div class="stat-card simple-mode-hide">
+          <div class="stat-icon">🌟</div>
+          <div class="stat-value" id="total4Star">0</div>
+          <div class="stat-label">四星总数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-value" id="avgPity">0</div>
+          <div class="stat-label">平均保底</div>
+        </div>
+        <div class="stat-card up-rate-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-value" id="upRate" style="color: var(--rarity-5);">0%</div>
+          <div class="stat-label">UP率</div>
+          <div class="up-rate-detail">
+            <span id="up5StarCount">0</span> UP / <span id="total5StarCount">0</span> 五星
+          </div>
+        </div>
+      </div>
+      
+      <!-- 保底进度 - 详细模式显示 -->
+      <div class="card simple-mode-hide" style="margin-bottom: 2rem;">
+        <div class="card-header">
+          <span class="card-title">角色活动祈愿 - 保底进度</span>
+          <span class="rarity-badge rarity-5" id="pityText">0 / 90</span>
+        </div>
+        <div class="pity-bar">
+          <div class="pity-progress" id="pityProgress" style="width: 0%"></div>
+        </div>
+        <p style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.875rem;">
+          距离下一个五星还有 <span id="pityRemaining" style="color: var(--primary-gold); font-weight: 600;">90</span> 抽
+        </p>
+      </div>
+      
+      <!-- 最近五星 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">✨ 最近获得的五星</span>
+        </div>
+        <div id="recent5Star">
+          <div class="empty-state">
+            <div class="empty-state-icon">📭</div>
+            <div class="empty-state-title">暂无五星记录</div>
+            <p>快去添加您的第一个五星角色或武器吧！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 记录页 -->
+    <div id="records-tab" class="tab-content">
+      <div class="section-header">
+        <h2 class="section-title">📝 抽卡记录</h2>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary" onclick="exportRecords()">📥 导出记录</button>
+          <button class="btn btn-primary" id="recordsAddBtn" onclick="openModal(null)">+ 添加记录</button>
+        </div>
+      </div>
+      
+      <!-- 过滤器 -->
+      <div class="filter-bar" id="recordsFilterBar" style="flex-wrap: wrap; gap: 1rem;">
+        <div style="flex: 1; min-width: 200px;">
+          <input type="text" class="form-input" id="filterItemName" placeholder="🔍 搜索物品名称..." oninput="loadRecords()" style="width: 100%;">
+          <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+            💡 提示：使用 + 分隔可搜索多个物品，如「刻晴+钟离」
+          </p>
+        </div>
+        
+        <!-- 卡池多选 -->
+        <div class="multi-select-container" style="position: relative;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleMultiSelect('bannerMultiSelect')" id="bannerSelectBtn">
+            🎯 卡池筛选
+          </button>
+          <div id="bannerMultiSelect" class="multi-select-dropdown" style="display: none; position: absolute; top: 100%; left: 0; margin-top: 0.5rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; min-width: 180px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; cursor: pointer;">
+              <input type="checkbox" value="character" onchange="loadRecords()"> 角色活动祈愿
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; cursor: pointer;">
+              <input type="checkbox" value="weapon" onchange="loadRecords()"> 武器活动祈愿
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; cursor: pointer;">
+              <input type="checkbox" value="permanent" onchange="loadRecords()"> 常驻祈愿
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; cursor: pointer;">
+              <input type="checkbox" value="novice" onchange="loadRecords()"> 新手祈愿
+            </label>
+          </div>
+        </div>
+        
+        <!-- 版本多选 -->
+        <div class="multi-select-container" style="position: relative;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleMultiSelect('versionMultiSelect')" id="versionSelectBtn">
+            📅 版本筛选
+          </button>
+          <div id="versionMultiSelect" class="multi-select-dropdown" style="display: none; position: absolute; top: 100%; left: 0; margin-top: 0.5rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; min-width: 120px; max-height: 300px; overflow-y: auto; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+            <!-- 版本选项由JS动态生成 -->
+          </div>
+        </div>
+        
+        <!-- 稀有度多选 -->
+        <div class="multi-select-container" style="position: relative;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleMultiSelect('rarityMultiSelect')" id="raritySelectBtn">
+            ⭐ 稀有度筛选
+          </button>
+          <div id="rarityMultiSelect" class="multi-select-dropdown" style="display: none; position: absolute; top: 100%; left: 0; margin-top: 0.5rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; min-width: 140px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; cursor: pointer;">
+              <input type="checkbox" value="5" onchange="loadRecords()"> ⭐⭐⭐⭐⭐ 五星
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; cursor: pointer;">
+              <input type="checkbox" value="4" onchange="loadRecords()"> ⭐⭐⭐⭐ 四星
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; cursor: pointer;">
+              <input type="checkbox" value="3" onchange="loadRecords()"> ⭐⭐⭐ 三星
+            </label>
+          </div>
+        </div>
+        
+        <button type="button" class="btn btn-secondary btn-sm" onclick="clearAllFilters()">
+          🔄 清空筛选
+        </button>
+      </div>
+      
+      <!-- 记录列表 - 详细模式 -->
+      <div class="card" id="detailedRecords">
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>物品</th>
+                <th>类型</th>
+                <th>稀有度</th>
+                <th>卡池</th>
+                <th>版本</th>
+                <th>时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTable">
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- 分页 -->
+        <div class="pagination" id="pagination">
+        </div>
+      </div>
+      
+      <!-- 记录列表 - 简洁模式（只显示五星） -->
+      <div class="card" id="simpleRecords" style="display: none;">
+        <div class="card-header">
+          <span class="card-title">⭐ 五星记录列表</span>
+        </div>
+        <div id="simpleRecordsList" style="padding: 1rem 0;">
+        </div>
+        <div class="pagination" id="simplePagination">
+        </div>
+      </div>
+    </div>
+    
+    <!-- 统计页 -->
+    <div id="stats-tab" class="tab-content">
+      <div class="section-header">
+        <h2 class="section-title">📈 详细统计</h2>
+      </div>
+      
+      <!-- 卡池切换 -->
+      <div class="filter-bar" style="margin-bottom: 2rem;">
+        <button class="btn btn-primary btn-sm" onclick="loadStats('')">全部</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadStats('character')">角色池</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadStats('weapon')">武器池</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadStats('permanent')">常驻池</button>
+      </div>
+      
+      <!-- 详细统计 -->
+      <div class="stats-grid" id="detailStats">
+        <div class="stat-card">
+          <div class="stat-value" id="statTotal" style="font-size: 1.5rem;">0</div>
+          <div class="stat-label">总抽数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat5Star" style="font-size: 1.5rem; color: var(--rarity-5);">0</div>
+          <div class="stat-label">五星数量</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat4Star" style="font-size: 1.5rem; color: var(--rarity-4);">0</div>
+          <div class="stat-label">四星数量</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat5StarRate" style="font-size: 1.5rem;">0%</div>
+          <div class="stat-label">五星概率</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statCharacters" style="font-size: 1.5rem;">0</div>
+          <div class="stat-label">角色数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statWeapons" style="font-size: 1.5rem;">0</div>
+          <div class="stat-label">武器数</div>
+        </div>
+        <div class="stat-card up-rate-stat-card">
+          <div class="stat-value" id="statUpRate" style="font-size: 1.5rem; color: var(--rarity-5);">0%</div>
+          <div class="stat-label">UP率</div>
+          <div class="stat-subtitle" id="statUpDetail" style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">0 UP / 0 五星</div>
+        </div>
+      </div>
+      
+      <!-- 物品命座统计 -->
+      <div class="card" style="margin-top: 2rem;">
+        <div class="card-header">
+          <span class="card-title">🎯 物品命座统计</span>
+          <span style="color: var(--text-secondary); font-size: 0.875rem;">
+            显示重复获取的物品（按获取次数排序）
+          </span>
+        </div>
+        <div id="constellationStats">
+          <div class="empty-state">
+            <div class="empty-state-icon">📊</div>
+            <p>暂无数据</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 版本统计 -->
+      <div class="card" style="margin-top: 2rem;">
+        <div class="card-header">
+          <span class="card-title">📅 版本分布</span>
+        </div>
+        <div id="versionStats">
+          <div class="empty-state">
+            <div class="empty-state-icon">📊</div>
+            <p>暂无数据</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 时间线页 -->
+    <div id="timeline-tab" class="tab-content">
+      <div class="section-header">
+        <h2 class="section-title">⏰ 祈愿时间线</h2>
+        <button class="btn btn-primary" onclick="openModal(null)">+ 添加记录</button>
+      </div>
+      
+      <div class="card">
+        <div id="timeline">
+          <div class="empty-state">
+            <div class="empty-state-icon">🕐</div>
+            <div class="empty-state-title">暂无时间线记录</div>
+            <p>添加您的第一条抽卡记录来开启时间线</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加/编辑记录模态框 - 详细模式 -->
+  <div class="modal-overlay" id="wishModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">添加抽卡记录</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="wishForm">
+          <input type="hidden" id="wishId">
+          
+          <div class="form-group">
+            <label class="form-label">物品名称 *</label>
+            <input type="text" class="form-input" id="itemName" required placeholder="如：雷电将军">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">物品类型 *</label>
+            <select class="form-select" id="itemType" required>
+              <option value="">请选择</option>
+              <option value="character">角色</option>
+              <option value="weapon">武器</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">稀有度 *</label>
+            <select class="form-select" id="rarity" required onchange="toggleUpOption()">
+              <option value="">请选择</option>
+              <option value="5">⭐⭐⭐⭐⭐ 五星</option>
+              <option value="4">⭐⭐⭐⭐ 四星</option>
+              <option value="3">⭐⭐⭐ 三星</option>
+            </select>
+          </div>
+          
+          <div class="form-group" id="upOptionGroup" style="display: none;">
+            <label class="form-label">获取类型</label>
+            <div class="up-toggle">
+              <label class="up-option selected" data-type="up">
+                <input type="radio" name="isUp" value="true" checked onchange="updateUpToggle(this)">
+                <span class="up-label">🎯 UP</span>
+              </label>
+              <label class="up-option" data-type="permanent">
+                <input type="radio" name="isUp" value="false" onchange="updateUpToggle(this)">
+                <span class="permanent-label">🌿 常驻</span>
+              </label>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">卡池类型 *</label>
+            <select class="form-select" id="bannerType" required>
+              <option value="">请选择</option>
+              <option value="character">角色活动祈愿</option>
+              <option value="weapon">武器活动祈愿</option>
+              <option value="permanent">常驻祈愿</option>
+              <option value="novice">新手祈愿</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">版本 *</label>
+            <select class="form-select" id="version" required>
+              <option value="">请选择</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">抽卡日期 *</label>
+            <input type="datetime-local" class="form-input" id="wishDate" required>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">备注</label>
+            <input type="text" class="form-input" id="notes" maxlength="200" placeholder="可选：添加备注信息">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="saveWish()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加记录模态框 - 简洁模式 -->
+  <div class="modal-overlay" id="simpleWishModal">
+    <div class="modal" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 class="modal-title">⭐ 添加五星记录</h3>
+        <button class="modal-close" onclick="closeSimpleModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="simpleWishForm">
+          <div class="form-group">
+            <label class="form-label">五星物品名称 *</label>
+            <input type="text" class="form-input" id="simpleItemName" required placeholder="如：雷电将军">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">物品类型 *</label>
+            <select class="form-select" id="simpleItemType" required>
+              <option value="">请选择</option>
+              <option value="character">角色</option>
+              <option value="weapon">武器</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">获取类型 *</label>
+            <div class="up-toggle">
+              <label class="up-option selected" data-type="up">
+                <input type="radio" name="simpleIsUp" value="true" checked onchange="updateSimpleUpToggle(this)">
+                <span class="up-label">🎯 UP</span>
+              </label>
+              <label class="up-option" data-type="permanent">
+                <input type="radio" name="simpleIsUp" value="false" onchange="updateSimpleUpToggle(this)">
+                <span class="permanent-label">🌿 常驻</span>
+              </label>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">距离上次五星抽数 *</label>
+            <input type="number" class="form-input" id="simplePityCount" min="1" max="90" required placeholder="如：75">
+            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+              输入从上次五星到本次的抽数（1-90）
+            </p>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">卡池类型 *</label>
+            <select class="form-select" id="simpleBannerType" required>
+              <option value="">请选择</option>
+              <option value="character">角色活动祈愿</option>
+              <option value="weapon">武器活动祈愿</option>
+              <option value="permanent">常驻祈愿</option>
+              <option value="novice">新手祈愿</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">版本 *</label>
+            <select class="form-select" id="simpleVersion" required>
+              <option value="">请选择</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">抽卡日期 *</label>
+            <input type="datetime-local" class="form-input" id="simpleWishDate" required>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">备注</label>
+            <input type="text" class="form-input" id="simpleNotes" maxlength="200" placeholder="可选：添加备注信息">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeSimpleModal()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="saveSimpleWish()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 记录模式选择弹窗 -->
+  <div class="modal-overlay" id="modeSelectModal">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 class="modal-title">📝 选择记录模式</h3>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem; text-align: center;">
+          请选择适合您的抽卡记录方式
+        </p>
+        
+        <div class="mode-options">
+          <div class="mode-option detailed selected" onclick="selectMode('detailed')">
+            <div class="mode-icon">📋</div>
+            <div class="mode-title">详细模式</div>
+            <div class="mode-desc">
+              记录所有抽卡结果（三星、四星、五星）<br>
+              适合想要完整追踪所有抽卡的玩家
+            </div>
+          </div>
+          
+          <div class="mode-option simple" onclick="selectMode('simple')">
+            <div class="mode-icon">⭐</div>
+            <div class="mode-title">简洁模式</div>
+            <div class="mode-desc">
+              只记录五星和距离上次五星的抽数<br>
+              适合只关注五星出货的玩家
+            </div>
+          </div>
+        </div>
+        
+        <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 1rem; text-align: center;">
+          💡 提示：您可以在设置页面随时更改记录模式
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content: center;">
+        <button type="button" class="btn btn-primary" onclick="confirmModeSelection()" style="min-width: 150px;">
+          确认选择
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/background.js"></script>
+  <script src="/js/music-player.js"></script>
+  <script>
+    // 全局变量
+    let currentPage = 1;
+    let currentBannerType = '';
+    let editingId = null;
+    let currentUser = null;
+    let selectedMode = 'detailed';
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 检查登录状态
+      console.log('检查登录状态...');
+      console.log('localStorage token:', localStorage.getItem('token'));
+      console.log('localStorage user:', localStorage.getItem('user'));
+      console.log('sessionStorage guestMode:', sessionStorage.getItem('guestMode'));
+
+      const { isLoggedIn, user, isGuest } = API.checkAuth();
+      console.log('checkAuth结果:', { isLoggedIn, user, isGuest });
+
+      if (!isLoggedIn) {
+        console.log('未登录，跳转到登录页');
+        window.location.href = '/login';
+        return;
+      }
+
+      currentUser = user;
+
+      // 显示用户名（访客显示特殊标识）
+      const usernameEl = document.getElementById('username');
+      if (isGuest) {
+        usernameEl.textContent = '👤 ' + (user?.username || '访客用户');
+        usernameEl.style.color = 'var(--sumeru-green)';
+      } else {
+        usernameEl.textContent = user?.username || '旅行者';
+      }
+
+      // 显示管理员链接（如果是管理员）
+      const adminNavLink = document.getElementById('admin-nav-link');
+      if (adminNavLink && user?.isAdmin) {
+        adminNavLink.style.display = 'inline-block';
+      }
+
+      // 应用用户主题
+      applyTheme(user?.theme || 'default');
+
+      // 创建粒子背景
+      createParticles();
+
+      // 初始化版本选择器
+      initVersionSelects();
+      initSimpleVersionSelects();
+      
+      // 初始化版本多选下拉框
+      initVersionMultiSelect();
+      
+      // 点击外部关闭多选下拉框
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.multi-select-container')) {
+          document.querySelectorAll('.multi-select-dropdown').forEach(el => {
+            el.style.display = 'none';
+          });
+        }
+      });
+
+      // 设置默认日期为本地当前时间
+      const localDateTime = getLocalDateTimeString();
+      document.getElementById('wishDate').value = localDateTime;
+      document.getElementById('simpleWishDate').value = localDateTime;
+
+      // 根据记录模式调整UI
+      applyRecordMode(user?.recordMode || 'detailed');
+
+      // 加载数据
+      await loadDashboard();
+      await loadRecords();
+
+      // 访客模式提示
+      if (isGuest) {
+        API.showToast('👤 访客模式：数据仅在当前会话有效', 'success');
+      }
+
+      // 新用户显示模式选择弹窗（如果没有设置记录模式且没有记录）
+      if (!isGuest && !user?.recordMode) {
+        const wishes = await API.wish.getAll({ limit: 1 });
+        if (wishes.wishes.length === 0) {
+          showModeSelectModal();
+        }
+      }
+    });
+
+    // 应用主题
+    const applyTheme = (theme) => {
+      if (theme === 'spring') {
+        document.body.classList.add('theme-spring');
+        document.getElementById('springLanternLeft').style.display = 'block';
+        document.getElementById('springLanternRight').style.display = 'block';
+      } else {
+        document.body.classList.remove('theme-spring');
+        document.getElementById('springLanternLeft').style.display = 'none';
+        document.getElementById('springLanternRight').style.display = 'none';
+      }
+    };
+
+    // 创建粒子背景
+    const createParticles = () => {
+      const container = document.getElementById('particles');
+      for (let i = 0; i < 30; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 15 + 's';
+        particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+        container.appendChild(particle);
+      }
+    };
+
+    // 初始化版本选择器
+    const initVersionSelects = () => {
+      const versions = API.generateVersionOptions();
+      const selects = ['filterVersion', 'version'];
+      
+      selects.forEach(selectId => {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+        
+        versions.forEach(version => {
+          const option = document.createElement('option');
+          option.value = version;
+          option.textContent = version;
+          select.appendChild(option);
+        });
+      });
+    };
+
+    // 初始化简洁模式版本选择器
+    const initSimpleVersionSelects = () => {
+      const versions = API.generateVersionOptions();
+      const select = document.getElementById('simpleVersion');
+      if (!select) return;
+      
+      versions.forEach(version => {
+        const option = document.createElement('option');
+        option.value = version;
+        option.textContent = version;
+        select.appendChild(option);
+      });
+    };
+
+    // 初始化版本多选下拉框
+    const initVersionMultiSelect = () => {
+      const versions = API.generateVersionOptions().slice(0, 20); // 最近20个版本
+      const container = document.getElementById('versionMultiSelect');
+      if (!container) return;
+      
+      container.innerHTML = versions.map(version => `
+        <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; cursor: pointer;">
+          <input type="checkbox" value="${version}" onchange="loadRecords()"> ${version}
+        </label>
+      `).join('');
+    };
+
+    // 切换多选下拉框显示
+    const toggleMultiSelect = (id) => {
+      const el = document.getElementById(id);
+      const isVisible = el.style.display === 'block';
+      
+      // 关闭所有下拉框
+      document.querySelectorAll('.multi-select-dropdown').forEach(dropdown => {
+        dropdown.style.display = 'none';
+      });
+      
+      // 切换当前下拉框
+      el.style.display = isVisible ? 'none' : 'block';
+    };
+
+    // 获取选中的多选值
+    const getSelectedValues = (containerId) => {
+      const container = document.getElementById(containerId);
+      if (!container) return [];
+      
+      return Array.from(container.querySelectorAll('input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+    };
+
+    // 清空所有筛选条件
+    const clearAllFilters = () => {
+      // 清空物品名称
+      document.getElementById('filterItemName').value = '';
+      
+      // 清空所有多选
+      document.querySelectorAll('.multi-select-dropdown input[type="checkbox"]').forEach(cb => {
+        cb.checked = false;
+      });
+      
+      // 重新加载记录
+      loadRecords();
+      
+      API.showToast('筛选条件已清空');
+    };
+
+    // 解析物品名称搜索（支持+分隔）
+    const parseItemNameFilter = (filterText) => {
+      if (!filterText.trim()) return [];
+      
+      // 按+分隔，去除空格
+      return filterText.split('+')
+        .map(name => name.trim().toLowerCase())
+        .filter(name => name.length > 0);
+    };
+
+    // 应用记录模式
+    const applyRecordMode = (mode) => {
+      const container = document.querySelector('.container');
+      const dashboardAddBtn = document.querySelector('#dashboard-tab .section-header .btn-primary');
+      const recordsAddBtn = document.querySelector('#records-tab .section-header .btn-primary');
+      const timelineAddBtn = document.querySelector('#timeline-tab .section-header .btn-primary');
+      const detailedRecords = document.getElementById('detailedRecords');
+      const simpleRecords = document.getElementById('simpleRecords');
+      const recordsFilterBar = document.getElementById('recordsFilterBar');
+      
+      if (mode === 'simple') {
+        container.classList.add('simple-mode');
+        // 更新概览页按钮
+        if (dashboardAddBtn) {
+          dashboardAddBtn.textContent = '+ 添加五星';
+          dashboardAddBtn.onclick = () => openSimpleModal();
+        }
+        // 更新记录页按钮
+        if (recordsAddBtn) {
+          recordsAddBtn.textContent = '+ 添加五星';
+          recordsAddBtn.onclick = () => openSimpleModal();
+        }
+        // 更新时间线页按钮
+        if (timelineAddBtn) {
+          timelineAddBtn.textContent = '+ 添加五星';
+          timelineAddBtn.onclick = () => openSimpleModal();
+        }
+        // 隐藏简洁模式下的保底进度和四星统计
+        document.querySelectorAll('.simple-mode-hide').forEach(el => el.style.display = 'none');
+        // 切换记录列表显示
+        if (detailedRecords) detailedRecords.style.display = 'none';
+        if (simpleRecords) simpleRecords.style.display = 'block';
+        if (recordsFilterBar) {
+          // 隐藏稀有度筛选（简洁模式只有五星）
+          const rarityFilter = document.getElementById('filterRarity');
+          if (rarityFilter) rarityFilter.style.display = 'none';
+        }
+      } else {
+        container.classList.remove('simple-mode');
+        // 更新概览页按钮
+        if (dashboardAddBtn) {
+          dashboardAddBtn.textContent = '+ 添加记录';
+          dashboardAddBtn.onclick = () => openModal(null);
+        }
+        // 更新记录页按钮
+        if (recordsAddBtn) {
+          recordsAddBtn.textContent = '+ 添加记录';
+          recordsAddBtn.onclick = () => openModal(null);
+        }
+        // 更新时间线页按钮
+        if (timelineAddBtn) {
+          timelineAddBtn.textContent = '+ 添加记录';
+          timelineAddBtn.onclick = () => openModal(null);
+        }
+        // 显示详细模式下的所有元素
+        document.querySelectorAll('.simple-mode-hide').forEach(el => el.style.display = '');
+        // 切换记录列表显示
+        if (detailedRecords) detailedRecords.style.display = 'block';
+        if (simpleRecords) simpleRecords.style.display = 'none';
+        if (recordsFilterBar) {
+          const rarityFilter = document.getElementById('filterRarity');
+          if (rarityFilter) rarityFilter.style.display = '';
+        }
+      }
+    };
+
+    // 显示模式选择弹窗
+    const showModeSelectModal = () => {
+      document.getElementById('modeSelectModal').classList.add('active');
+    };
+
+    // 选择模式
+    const selectMode = (mode) => {
+      selectedMode = mode;
+      document.querySelectorAll('.mode-option').forEach(el => {
+        el.classList.remove('selected');
+      });
+      document.querySelector(`.mode-option.${mode}`).classList.add('selected');
+    };
+
+    // 确认模式选择
+    const confirmModeSelection = async () => {
+      try {
+        await API.auth.updateRecordMode(selectedMode);
+        currentUser.recordMode = selectedMode;
+        
+        // 更新localStorage中的用户信息
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        user.recordMode = selectedMode;
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        applyRecordMode(selectedMode);
+        document.getElementById('modeSelectModal').classList.remove('active');
+        API.showToast(`已切换到${selectedMode === 'simple' ? '简洁' : '详细'}模式`);
+        
+        // 重新加载数据
+        await loadDashboard();
+        await loadRecords();
+      } catch (error) {
+        API.showToast('模式切换失败', 'error');
+      }
+    };
+
+    // 打开简洁模式模态框
+    const openSimpleModal = () => {
+      document.getElementById('simpleWishForm').reset();
+      document.getElementById('simpleWishDate').value = getLocalDateTimeString();
+      document.getElementById('simpleWishModal').classList.add('active');
+    };
+
+    // 关闭简洁模式模态框
+    const closeSimpleModal = () => {
+      document.getElementById('simpleWishModal').classList.remove('active');
+      document.getElementById('simpleWishForm').reset();
+      document.getElementById('simpleWishDate').value = new Date().toISOString().slice(0, 16);
+      editingId = null;
+    };
+
+    // 更新简洁模式UP选择
+    const updateSimpleUpToggle = (radio) => {
+      const labels = document.querySelectorAll('#simpleWishForm .up-option');
+      labels.forEach(label => label.classList.remove('selected'));
+      radio.parentElement.classList.add('selected');
+    };
+
+    // 保存简洁模式记录
+    const saveSimpleWish = async () => {
+      const form = document.getElementById('simpleWishForm');
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      const itemName = document.getElementById('simpleItemName').value;
+      const isUpRadio = document.querySelector('input[name="simpleIsUp"]:checked');
+      const pityCount = parseInt(document.getElementById('simplePityCount').value);
+
+      // 检查命座提醒（新增记录时）
+      if (!editingId) {
+        await checkConstellationReminder(itemName);
+      }
+
+      const data = {
+        itemName: itemName,
+        itemType: document.getElementById('simpleItemType').value,
+        rarity: 5,
+        bannerType: document.getElementById('simpleBannerType').value,
+        version: document.getElementById('simpleVersion').value,
+        pityCount: pityCount,
+        wishDate: new Date(document.getElementById('simpleWishDate').value).toISOString(),
+        notes: document.getElementById('simpleNotes').value,
+        isUp: isUpRadio ? isUpRadio.value === 'true' : true,
+        recordMode: editingId ? undefined : 'simple' // 编辑时保留原记录模式，新增时使用简洁模式
+      };
+
+      try {
+        if (editingId) {
+          await API.wish.update(editingId, data);
+          API.showToast('五星记录更新成功！');
+        } else {
+          await API.wish.create(data);
+          API.showToast('五星记录添加成功！');
+        }
+        closeSimpleModal();
+        editingId = null;
+        loadDashboard();
+        loadRecords();
+      } catch (error) {
+        API.showToast(error.message || '保存失败', 'error');
+      }
+    };
+
+    // 切换UP选项显示/隐藏
+    const toggleUpOption = () => {
+      const rarity = document.getElementById('rarity').value;
+      const upGroup = document.getElementById('upOptionGroup');
+      if (rarity === '5') {
+        upGroup.style.display = 'block';
+      } else {
+        upGroup.style.display = 'none';
+      }
+    };
+
+    // 更新UP/常驻选择样式
+    const updateUpToggle = (radio) => {
+      const isUp = radio.value === 'true';
+      const labels = document.querySelectorAll('.up-option');
+      labels.forEach(label => {
+        label.classList.remove('selected');
+      });
+      radio.parentElement.classList.add('selected');
+    };
+
+    // 切换下拉菜单显示
+    window.toggleDropdown = function(e) {
+      if (e) e.preventDefault();
+      const dropdown = document.getElementById('overviewDropdown');
+      dropdown.classList.toggle('show');
+      const menu = dropdown.querySelector('.nav-dropdown-menu');
+      menu.classList.toggle('show');
+    }
+
+    // 选择标签
+    window.selectTab = async function(e, tab) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      
+      // 关闭下拉菜单
+      const dropdown = document.getElementById('overviewDropdown');
+      dropdown.classList.remove('show');
+      const menu = dropdown.querySelector('.nav-dropdown-menu');
+      menu.classList.remove('show');
+      
+      // 更新下拉菜单按钮文本
+      const tabNames = {
+        'dashboard': '📊 概览',
+        'records': '📝 记录',
+        'stats': '📈 统计',
+        'timeline': '⏱️ 时间线'
+      };
+      const toggleBtn = dropdown.querySelector('.nav-dropdown-toggle');
+      toggleBtn.innerHTML = `${tabNames[tab]} <span class="dropdown-arrow">▼</span>`;
+      
+      await switchTab(tab);
+    }
+
+    // 切换标签
+    const switchTab = async (tab) => {
+      // 更新下拉菜单项激活状态
+      document.querySelectorAll('.dropdown-item').forEach(item => {
+        item.classList.remove('active');
+        if (item.dataset.tab === tab) item.classList.add('active');
+      });
+      
+      // 显示对应内容
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      document.getElementById(`${tab}-tab`).classList.add('active');
+      
+      // 加载对应数据
+      if (tab === 'records') {
+        await loadRecords();
+      } else if (tab === 'stats') {
+        await loadStats();
+      } else if (tab === 'timeline') {
+        await loadTimeline();
+      } else {
+        await loadDashboard();
+      }
+    };
+
+    // 点击外部关闭下拉菜单
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('overviewDropdown');
+      if (dropdown && !dropdown.contains(e.target)) {
+        dropdown.classList.remove('show');
+        const menu = dropdown.querySelector('.nav-dropdown-menu');
+        if (menu) menu.classList.remove('show');
+      }
+    });
+
+    // 加载概览数据
+    const loadDashboard = async () => {
+      try {
+        // 根据当前模式传递参数
+        const mode = currentUser?.recordMode || 'detailed';
+        const stats = await API.wish.getStats({ mode });
+        
+        document.getElementById('totalWishes').textContent = stats.totalWishes || 0;
+        document.getElementById('total5Star').textContent = stats.total5Star || 0;
+        document.getElementById('total4Star').textContent = stats.total4Star || 0;
+        document.getElementById('avgPity').textContent = stats.avgPity || 0;
+        
+        // UP率显示
+        document.getElementById('upRate').textContent = (stats.upRate || 0) + '%';
+        document.getElementById('up5StarCount').textContent = stats.up5Star || 0;
+        document.getElementById('total5StarCount').textContent = stats.total5Star || 0;
+        
+        // 更新保底进度（仅详细模式）
+        if (mode !== 'simple') {
+          const pityProgress = stats.pityProgress || 0;
+          const pityPercent = Math.min((pityProgress / 90) * 100, 100);
+          document.getElementById('pityProgress').style.width = pityPercent + '%';
+          document.getElementById('pityText').textContent = `${pityProgress} / 90`;
+          document.getElementById('pityRemaining').textContent = Math.max(0, 90 - pityProgress);
+          
+          // 更新保底进度条样式
+          const progressEl = document.getElementById('pityProgress');
+          progressEl.classList.remove('pity-soft', 'pity-hard');
+          if (pityProgress >= 90) {
+            progressEl.classList.add('pity-hard');
+          } else if (pityProgress >= 74) {
+            progressEl.classList.add('pity-soft');
+          }
+        }
+        
+        // 加载最近五星
+        const fiveStars = await API.wish.getFiveStars(mode);
+        const recent5StarEl = document.getElementById('recent5Star');
+        
+        if (fiveStars.fiveStars?.length > 0) {
+          const recent = fiveStars.fiveStars.slice(0, 5);
+          recent5StarEl.innerHTML = recent.map(item => {
+            const isUp = item.isUp !== false; // 默认为true，兼容旧数据
+            return `
+            <div class="timeline-item ${isUp ? 'up-item' : 'permanent-item'}" style="padding-bottom: 1rem;">
+              <div class="timeline-dot ${isUp ? 'up-dot' : 'permanent-dot'}"></div>
+              <div class="timeline-content">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <span class="rarity-badge rarity-5">⭐⭐⭐⭐⭐</span>
+                    <span style="margin-left: 0.5rem; font-weight: 600;">${item.itemName}</span>
+                    <span class="up-badge ${isUp ? 'up-badge-up' : 'up-badge-permanent'}">
+                      ${isUp ? '🎯 UP' : '🌿 常驻'}
+                    </span>
+                    <span class="banner-badge banner-${item.bannerType}">${getBannerName(item.bannerType)}</span>
+                  </div>
+                  <span style="color: var(--text-secondary); font-size: 0.875rem;">
+                    ${API.formatDate(item.wishDate)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          `}).join('');
+        }
+      } catch (error) {
+        console.error('加载概览数据失败:', error);
+      }
+    };
+
+    // 计算物品命座统计（按时间顺序）
+    const calculateConstellationStats = (wishes) => {
+      const stats = {};
+      // 按时间正序排列（从早到晚）
+      const sortedWishes = [...wishes].sort((a, b) => new Date(a.wishDate) - new Date(b.wishDate));
+      
+      sortedWishes.forEach(wish => {
+        const name = wish.itemName.trim();
+        if (!stats[name]) {
+          stats[name] = { count: 0, wishes: [] };
+        }
+        stats[name].count++;
+        stats[name].wishes.push(wish._id);
+      });
+      
+      return stats;
+    };
+
+    // 获取物品命座数（第几只）
+    const getConstellationNumber = (wish, allWishes) => {
+      const stats = calculateConstellationStats(allWishes);
+      const name = wish.itemName.trim();
+      if (stats[name] && stats[name].count > 1) {
+        const index = stats[name].wishes.indexOf(wish._id);
+        if (index !== -1) {
+          const numbers = ['第一只', '第二只', '第三只', '第四只', '第五只', '第六只', '第七只', '第八只', '第九只', '第十只'];
+          return numbers[index] || `第${index + 1}只`;
+        }
+      }
+      return null;
+    };
+
+    // 导出记录为CSV
+    const exportRecords = async () => {
+      try {
+        const recordMode = currentUser?.recordMode || 'detailed';
+        
+        // 获取多选筛选值
+        const selectedBanners = getSelectedValues('bannerMultiSelect');
+        const selectedVersions = getSelectedValues('versionMultiSelect');
+        const selectedRarities = getSelectedValues('rarityMultiSelect');
+        
+        // 解析物品名称搜索
+        const itemNameFilterText = document.getElementById('filterItemName')?.value?.trim() || '';
+        const itemNameFilters = parseItemNameFilter(itemNameFilterText);
+        
+        // 获取所有记录
+        const data = await API.wish.getAllByMode(recordMode, {
+          limit: 10000
+        });
+        
+        // 应用所有筛选条件
+        let wishesToExport = data.wishes;
+        
+        // 1. 卡池筛选（多选）
+        if (selectedBanners.length > 0) {
+          wishesToExport = wishesToExport.filter(w => selectedBanners.includes(w.bannerType));
+        }
+        
+        // 2. 版本筛选（多选）
+        if (selectedVersions.length > 0) {
+          wishesToExport = wishesToExport.filter(w => selectedVersions.includes(w.version));
+        }
+        
+        // 3. 稀有度筛选（多选，简洁模式固定为5星）
+        if (recordMode !== 'simple' && selectedRarities.length > 0) {
+          wishesToExport = wishesToExport.filter(w => selectedRarities.includes(String(w.rarity)));
+        }
+        
+        // 4. 物品名称筛选（多物品搜索）
+        if (itemNameFilters.length > 0) {
+          wishesToExport = wishesToExport.filter(w => {
+            const itemName = w.itemName.toLowerCase();
+            return itemNameFilters.some(filter => itemName.includes(filter));
+          });
+        }
+        
+        if (wishesToExport.length === 0) {
+          API.showToast('没有可导出的记录', 'error');
+          return;
+        }
+
+        // 计算命座统计（基于筛选后的数据）
+        const constellationStats = calculateConstellationStats(wishesToExport);
+        
+        // 生成文件名后缀
+        let filterSuffix = '';
+        if (itemNameFilters.length > 0) {
+          filterSuffix += `_筛选_${itemNameFilters.join('_')}`;
+        }
+        
+        // 生成CSV内容
+        let csvContent = '\uFEFF'; // BOM for UTF-8
+        
+        // 添加筛选信息
+        const hasFilters = itemNameFilters.length > 0 || selectedBanners.length > 0 || 
+                          selectedVersions.length > 0 || selectedRarities.length > 0;
+        
+        if (hasFilters) {
+          csvContent += '筛选条件\n';
+          if (itemNameFilters.length > 0) {
+            csvContent += `物品名称,包含"${itemNameFilters.join('" 或 "')}"\n`;
+          }
+          if (selectedBanners.length > 0) {
+            csvContent += `卡池类型,${selectedBanners.map(getBannerName).join('、')}\n`;
+          }
+          if (selectedVersions.length > 0) {
+            csvContent += `版本,${selectedVersions.join('、')}\n`;
+          }
+          if (selectedRarities.length > 0) {
+            csvContent += `稀有度,${selectedRarities.join('、')}星\n`;
+          }
+          csvContent += '\n';
+        }
+        
+        if (recordMode === 'simple') {
+          // 简洁模式CSV
+          csvContent += '物品名称,命座,物品类型,获取类型,卡池类型,版本,保底抽数,抽卡日期,备注\n';
+          wishesToExport.forEach(wish => {
+            const constNum = getConstellationNumber(wish, wishesToExport);
+            csvContent += `${wish.itemName},${constNum || '第一只'},${wish.itemType === 'character' ? '角色' : '武器'},${wish.isUp !== false ? 'UP' : '常驻'},${getBannerName(wish.bannerType)},${wish.version},${wish.pityCount || ''},${API.formatDate(wish.wishDate)},${wish.notes || ''}\n`;
+          });
+        } else {
+          // 详细模式CSV
+          csvContent += '物品名称,命座,物品类型,稀有度,获取类型,卡池类型,版本,抽卡日期,备注\n';
+          wishesToExport.forEach(wish => {
+            const constNum = getConstellationNumber(wish, wishesToExport);
+            csvContent += `${wish.itemName},${constNum || '第一只'},${wish.itemType === 'character' ? '角色' : '武器'},${wish.rarity}星,${wish.rarity === 5 ? (wish.isUp !== false ? 'UP' : '常驻') : ''},${getBannerName(wish.bannerType)},${wish.version},${API.formatDate(wish.wishDate)},${wish.notes || ''}\n`;
+          });
+        }
+        
+        // 添加统计信息
+        csvContent += '\n统计信息\n';
+        csvContent += `总记录数,${wishesToExport.length}\n`;
+        csvContent += `五星数量,${wishesToExport.filter(w => w.rarity === 5).length}\n`;
+        csvContent += `四星数量,${wishesToExport.filter(w => w.rarity === 4).length}\n`;
+        csvContent += `三星数量,${wishesToExport.filter(w => w.rarity === 3).length}\n`;
+        
+        // 添加命座统计
+        csvContent += '\n命座统计（重复获取记录）\n';
+        csvContent += '物品名称,获取次数\n';
+        Object.entries(constellationStats)
+          .filter(([_, stat]) => stat.count > 1)
+          .sort((a, b) => b[1].count - a[1].count)
+          .forEach(([name, stat]) => {
+            csvContent += `${name},${stat.count}\n`;
+          });
+        
+        // 下载CSV文件
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const timestamp = new Date().toISOString().slice(0, 10);
+        link.href = URL.createObjectURL(blob);
+        link.download = `抽卡记录_${recordMode === 'simple' ? '简洁' : '详细'}${filterSuffix}_${timestamp}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        API.showToast(`成功导出 ${wishesToExport.length} 条记录`);
+      } catch (error) {
+        console.error('导出失败:', error);
+        API.showToast('导出失败', 'error');
+      }
+    };
+
+    // 加载记录列表
+    const loadRecords = async (page = 1) => {
+      try {
+        // 获取多选筛选值
+        const selectedBanners = getSelectedValues('bannerMultiSelect');
+        const selectedVersions = getSelectedValues('versionMultiSelect');
+        const selectedRarities = getSelectedValues('rarityMultiSelect');
+        
+        // 解析物品名称搜索（支持+分隔多物品）
+        const itemNameFilterText = document.getElementById('filterItemName')?.value?.trim() || '';
+        const itemNameFilters = parseItemNameFilter(itemNameFilterText);
+        
+        const recordMode = currentUser?.recordMode || 'detailed';
+        
+        // 获取所有记录进行客户端筛选
+        const allData = await API.wish.getAllByMode(recordMode, {
+          limit: 10000
+        });
+        
+        // 应用所有筛选条件
+        let filteredWishes = allData.wishes;
+        
+        // 1. 卡池筛选（多选）
+        if (selectedBanners.length > 0) {
+          filteredWishes = filteredWishes.filter(w => selectedBanners.includes(w.bannerType));
+        }
+        
+        // 2. 版本筛选（多选）
+        if (selectedVersions.length > 0) {
+          filteredWishes = filteredWishes.filter(w => selectedVersions.includes(w.version));
+        }
+        
+        // 3. 稀有度筛选（多选，简洁模式固定为5星）
+        if (recordMode !== 'simple' && selectedRarities.length > 0) {
+          filteredWishes = filteredWishes.filter(w => selectedRarities.includes(String(w.rarity)));
+        }
+        
+        // 4. 物品名称筛选（多物品搜索，支持+分隔）
+        if (itemNameFilters.length > 0) {
+          filteredWishes = filteredWishes.filter(w => {
+            const itemName = w.itemName.toLowerCase();
+            // 任一关键词匹配即可（OR逻辑）
+            return itemNameFilters.some(filter => itemName.includes(filter));
+          });
+        }
+        
+        // 手动分页
+        const limit = 10;
+        const total = filteredWishes.length;
+        const pages = Math.max(1, Math.ceil(total / limit));
+        const start = (page - 1) * limit;
+        const paginatedWishes = filteredWishes.slice(start, start + limit);
+        
+        const pagination = {
+          page: Math.min(page, pages),
+          pages,
+          total,
+          limit
+        };
+        
+        // 更新筛选按钮状态
+        updateFilterButtonStates(selectedBanners, selectedVersions, selectedRarities);
+        
+        // 根据模式选择渲染方式
+        if (recordMode === 'simple') {
+          renderSimpleRecords(paginatedWishes, pagination);
+        } else {
+          renderDetailedRecords(paginatedWishes, pagination);
+        }
+      } catch (error) {
+        console.error('加载记录失败:', error);
+      }
+    };
+    
+    // 更新筛选按钮显示状态
+    const updateFilterButtonStates = (banners, versions, rarities) => {
+      const bannerBtn = document.getElementById('bannerSelectBtn');
+      const versionBtn = document.getElementById('versionSelectBtn');
+      const rarityBtn = document.getElementById('raritySelectBtn');
+      
+      if (bannerBtn) {
+        bannerBtn.textContent = banners.length > 0 ? `🎯 卡池 (${banners.length})` : '🎯 卡池筛选';
+        bannerBtn.classList.toggle('btn-primary', banners.length > 0);
+        bannerBtn.classList.toggle('btn-secondary', banners.length === 0);
+      }
+      
+      if (versionBtn) {
+        versionBtn.textContent = versions.length > 0 ? `📅 版本 (${versions.length})` : '📅 版本筛选';
+        versionBtn.classList.toggle('btn-primary', versions.length > 0);
+        versionBtn.classList.toggle('btn-secondary', versions.length === 0);
+      }
+      
+      if (rarityBtn) {
+        rarityBtn.textContent = rarities.length > 0 ? `⭐ 稀有度 (${rarities.length})` : '⭐ 稀有度筛选';
+        rarityBtn.classList.toggle('btn-primary', rarities.length > 0);
+        rarityBtn.classList.toggle('btn-secondary', rarities.length === 0);
+      }
+    };
+    
+    // 渲染详细模式记录列表
+    const renderDetailedRecords = (wishes, pagination) => {
+      const tbody = document.getElementById('recordsTable');
+      if (wishes.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="empty-state" style="padding: 3rem;">
+              <div class="empty-state-icon">📭</div>
+              <p>暂无抽卡记录</p>
+            </td>
+          </tr>
+        `;
+      } else {
+        // 计算命座统计
+        const constellationStats = calculateConstellationStats(wishes);
+        
+        tbody.innerHTML = wishes.map(wish => {
+          const name = wish.itemName.trim();
+          const constInfo = constellationStats[name];
+          const isDuplicate = constInfo && constInfo.count > 1;
+          const index = isDuplicate ? constInfo.wishes.indexOf(wish._id) : -1;
+          const constNumber = index > 0 ? ['第二只', '第三只', '第四只', '第五只', '第六只', '第七只'][index - 1] || `第${index + 1}只` : null;
+          
+          return `
+          <tr>
+            <td>
+              ${wish.itemName}
+              ${wish.rarity === 5 ? `<span class="up-badge-inline ${wish.isUp !== false ? 'up-badge-up' : 'up-badge-permanent'}">${wish.isUp !== false ? '🎯' : '🌿'}</span>` : ''}
+              ${constNumber ? `<span style="margin-left: 0.5rem; font-size: 0.75rem; color: var(--primary-gold);">${constNumber}</span>` : ''}
+            </td>
+            <td>${wish.itemType === 'character' ? '角色' : '武器'}</td>
+            <td><span class="rarity-badge rarity-${wish.rarity}">${'⭐'.repeat(wish.rarity)}</span></td>
+            <td><span class="banner-badge banner-${wish.bannerType}">${getBannerName(wish.bannerType)}</span></td>
+            <td>${wish.version}</td>
+            <td>${API.formatDate(wish.wishDate)}</td>
+            <td>
+              <button class="btn btn-sm btn-secondary" onclick="editWish('${wish._id}')">编辑</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteWish('${wish._id}')">删除</button>
+            </td>
+          </tr>
+        `}).join('');
+      }
+      
+      // 渲染分页
+      renderPagination(pagination);
+    };
+    
+    // 渲染简洁模式记录列表（只显示五星）
+    const renderSimpleRecords = (wishes, pagination) => {
+      const container = document.getElementById('simpleRecordsList');
+      if (wishes.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="padding: 3rem;">
+            <div class="empty-state-icon">📭</div>
+            <p>暂无五星记录</p>
+          </div>
+        `;
+      } else {
+        // 计算命座统计
+        const constellationStats = calculateConstellationStats(wishes);
+        
+        container.innerHTML = `
+          <div class="simple-records-grid" style="display: flex; flex-direction: column; gap: 0.75rem;">
+            ${wishes.map(wish => {
+              const isUp = wish.isUp !== false;
+              const name = wish.itemName.trim();
+              const constInfo = constellationStats[name];
+              const isDuplicate = constInfo && constInfo.count > 1;
+              const index = isDuplicate ? constInfo.wishes.indexOf(wish._id) : -1;
+              const constNumber = index > 0 ? ['第二只', '第三只', '第四只', '第五只', '第六只', '第七只'][index - 1] || `第${index + 1}只` : null;
+              
+              return `
+              <div class="simple-record-item" style="
+                background: linear-gradient(135deg, rgba(201, 162, 39, 0.15), rgba(201, 162, 39, 0.05));
+                border: 1px solid var(--rarity-5);
+                border-radius: 12px;
+                padding: 1rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                transition: all 0.3s ease;
+              ">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                  <div style="
+                    width: 48px;
+                    height: 48px;
+                    background: linear-gradient(135deg, var(--rarity-5), var(--primary-gold-light));
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 1.5rem;
+                  ">⭐</div>
+                  <div>
+                    <div style="font-weight: 600; font-size: 1.1rem; margin-bottom: 0.25rem;">
+                      ${wish.itemName}
+                      <span class="up-badge ${isUp ? 'up-badge-up' : 'up-badge-permanent'}" style="margin-left: 0.5rem;">
+                        ${isUp ? '🎯 UP' : '🌿 常驻'}
+                      </span>
+                      ${constNumber ? `<span style="margin-left: 0.5rem; font-size: 0.75rem; color: var(--primary-gold);">${constNumber}</span>` : ''}
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                      <span class="banner-badge banner-${wish.bannerType}">${getBannerName(wish.bannerType)}</span>
+                      <span style="color: var(--text-secondary); font-size: 0.875rem;">版本 ${wish.version}</span>
+                      ${wish.pityCount ? `<span style="color: var(--primary-gold); font-size: 0.875rem;">保底 ${wish.pityCount} 抽</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div style="text-align: right;">
+                  <div style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.5rem;">
+                    ${API.formatDate(wish.wishDate)}
+                  </div>
+                  <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    <button class="btn btn-sm btn-secondary" onclick="editWish('${wish._id}')">编辑</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteWish('${wish._id}')">删除</button>
+                  </div>
+                </div>
+              </div>
+            `}).join('')}
+          </div>
+        `;
+      }
+      
+      // 渲染分页
+      renderSimplePagination(pagination);
+    };
+    
+    // 渲染简洁模式分页
+    const renderSimplePagination = (pagination) => {
+      const container = document.getElementById('simplePagination');
+      if (!container) return;
+      
+      let html = '';
+      
+      html += `<button class="page-btn" onclick="loadRecords(${pagination.page - 1})" ${pagination.page === 1 ? 'disabled' : ''}>上一页</button>`;
+      
+      for (let i = 1; i <= pagination.pages; i++) {
+        if (i === 1 || i === pagination.pages || (i >= pagination.page - 1 && i <= pagination.page + 1)) {
+          html += `<button class="page-btn ${i === pagination.page ? 'active' : ''}" onclick="loadRecords(${i})">${i}</button>`;
+        } else if (i === pagination.page - 2 || i === pagination.page + 2) {
+          html += `<span style="color: var(--text-secondary);">...</span>`;
+        }
+      }
+      
+      html += `<button class="page-btn" onclick="loadRecords(${pagination.page + 1})" ${pagination.page === pagination.pages ? 'disabled' : ''}>下一页</button>`;
+      
+      container.innerHTML = html;
+    };
+
+    // 渲染分页
+    const renderPagination = (pagination) => {
+      const container = document.getElementById('pagination');
+      let html = '';
+      
+      html += `<button class="page-btn" onclick="loadRecords(${pagination.page - 1})" ${pagination.page === 1 ? 'disabled' : ''}>上一页</button>`;
+      
+      for (let i = 1; i <= pagination.pages; i++) {
+        if (i === 1 || i === pagination.pages || (i >= pagination.page - 1 && i <= pagination.page + 1)) {
+          html += `<button class="page-btn ${i === pagination.page ? 'active' : ''}" onclick="loadRecords(${i})">${i}</button>`;
+        } else if (i === pagination.page - 2 || i === pagination.page + 2) {
+          html += `<span style="color: var(--text-secondary);">...</span>`;
+        }
+      }
+      
+      html += `<button class="page-btn" onclick="loadRecords(${pagination.page + 1})" ${pagination.page === pagination.pages ? 'disabled' : ''}>下一页</button>`;
+      
+      container.innerHTML = html;
+    };
+
+    // 加载统计数据
+    const loadStats = async (bannerType = '') => {
+      currentBannerType = bannerType;
+      
+      try {
+        // 根据当前模式传递参数
+        const mode = currentUser?.recordMode || 'detailed';
+        const stats = await API.wish.getStats({ bannerType, mode });
+        
+        document.getElementById('statTotal').textContent = stats.totalWishes || 0;
+        document.getElementById('stat5Star').textContent = stats.total5Star || 0;
+        document.getElementById('stat4Star').textContent = stats.total4Star || 0;
+        
+        const rate5Star = stats.totalWishes ? ((stats.total5Star / stats.totalWishes) * 100).toFixed(1) : 0;
+        document.getElementById('stat5StarRate').textContent = rate5Star + '%';
+        
+        document.getElementById('statCharacters').textContent = stats.characters || 0;
+        document.getElementById('statWeapons').textContent = stats.weapons || 0;
+        
+        // UP率显示
+        document.getElementById('statUpRate').textContent = (stats.upRate || 0) + '%';
+        document.getElementById('statUpDetail').textContent = `${stats.up5Star || 0} UP / ${stats.total5Star || 0} 五星`;
+        
+        // 更新按钮状态
+        document.querySelectorAll('#stats-tab .filter-bar .btn').forEach(btn => {
+          btn.classList.remove('btn-primary');
+          btn.classList.add('btn-secondary');
+        });
+        event?.target?.classList?.remove('btn-secondary');
+        event?.target?.classList?.add('btn-primary');
+        
+        // 加载版本统计
+        const versionData = await API.wish.getVersionStats(mode);
+        const versionEl = document.getElementById('versionStats');
+        
+        if (versionData.versions?.length > 0) {
+          versionEl.innerHTML = `
+            <div class="timeline">
+              ${versionData.versions.map(v => `
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-content">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <span style="font-weight: 600; color: var(--primary-gold);">版本 ${v._id}</span>
+                      <span style="color: var(--text-secondary);">${v.count} 抽</span>
+                    </div>
+                    <div style="margin-top: 0.5rem;">
+                      <span class="rarity-badge rarity-5">⭐ ${v.fiveStar || 0}</span>
+                      <span class="rarity-badge rarity-4" style="margin-left: 0.5rem;">⭐ ${v.fourStar || 0}</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+        
+        // 加载物品命座统计
+        const allData = await API.wish.getAllByMode(mode, { limit: 10000 });
+        const constellationStats = calculateConstellationStats(allData.wishes);
+        const constellationEl = document.getElementById('constellationStats');
+        
+        // 过滤出重复获取的物品（数量>1）并按数量排序
+        const duplicateItems = Object.entries(constellationStats)
+          .filter(([_, stat]) => stat.count > 1)
+          .sort((a, b) => b[1].count - a[1].count);
+        
+        if (duplicateItems.length > 0) {
+          constellationEl.innerHTML = `
+            <div style="padding: 1rem;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem;">
+                ${duplicateItems.map(([name, stat]) => {
+                  // 获取该物品的详细信息
+                  const itemWishes = allData.wishes.filter(w => w.itemName.trim() === name);
+                  const is5Star = itemWishes.some(w => w.rarity === 5);
+                  const isCharacter = itemWishes.some(w => w.itemType === 'character');
+                  const firstWish = itemWishes.sort((a, b) => new Date(a.wishDate) - new Date(b.wishDate))[0];
+                  
+                  // 计算命座图标
+                  const constellations = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+                  const constIcon = constellations[stat.count - 1] || `${stat.count}`;
+                  
+                  return `
+                    <div style="
+                      background: linear-gradient(135deg, rgba(201, 162, 39, 0.1), rgba(201, 162, 39, 0.05));
+                      border: 1px solid var(--border-color);
+                      border-radius: 12px;
+                      padding: 1rem;
+                      display: flex;
+                      align-items: center;
+                      gap: 1rem;
+                      transition: all 0.3s ease;
+                    " onmouseover="this.style.borderColor='var(--primary-gold)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                      <div style="
+                        width: 50px;
+                        height: 50px;
+                        background: ${is5Star ? 'linear-gradient(135deg, var(--rarity-5), var(--primary-gold-light))' : 'linear-gradient(135deg, var(--rarity-4), rgba(139, 92, 246, 0.5))'};
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 1.5rem;
+                        flex-shrink: 0;
+                      ">${isCharacter ? '👤' : '⚔️'}</div>
+                      <div style="flex: 1; min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                          <span style="font-weight: 600; color: ${is5Star ? 'var(--rarity-5)' : 'var(--rarity-4)'}; font-size: 1.1rem;">${name}</span>
+                          <span style="
+                            background: linear-gradient(135deg, var(--primary-gold), var(--primary-gold-light));
+                            color: #1a1a2e;
+                            font-size: 0.75rem;
+                            font-weight: 700;
+                            padding: 2px 8px;
+                            border-radius: 12px;
+                          ">${constIcon} ${stat.count}命</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                          ${is5Star ? '⭐⭐⭐⭐⭐' : '⭐⭐⭐⭐'} · ${isCharacter ? '角色' : '武器'} · 首次获取: ${API.formatDate(firstWish.wishDate).split(' ')[0]}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          constellationEl.innerHTML = `
+            <div class="empty-state" style="padding: 2rem;">
+              <div class="empty-state-icon">📊</div>
+              <p>暂无重复获取的物品</p>
+              <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                当您多次获得同一物品时，将在此显示命座统计
+              </p>
+            </div>
+          `;
+        }
+      } catch (error) {
+        console.error('加载统计失败:', error);
+      }
+    };
+
+    // 加载时间线
+    const loadTimeline = async () => {
+      try {
+        const recordMode = currentUser?.recordMode || 'detailed';
+        const data = await API.wish.getAllByMode(recordMode, { limit: 50 });
+        const timelineEl = document.getElementById('timeline');
+        
+        if (data.wishes.length === 0) {
+          timelineEl.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">🕐</div>
+              <div class="empty-state-title">暂无时间线记录</div>
+              <p>添加您的第一条抽卡记录来开启时间线</p>
+            </div>
+          `;
+          return;
+        }
+        
+        timelineEl.innerHTML = `
+          <div class="timeline">
+            ${data.wishes.map(wish => {
+              const isFiveStar = wish.rarity === 5;
+              const isUp = wish.isUp !== false;
+              return `
+              <div class="timeline-item ${isFiveStar ? (isUp ? 'up-item' : 'permanent-item') : ''}">
+                <div class="timeline-dot ${isFiveStar ? (isUp ? 'up-dot' : 'permanent-dot') : ''}"></div>
+                <div class="timeline-content">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                    <div>
+                      <span class="rarity-badge rarity-${wish.rarity}">${'⭐'.repeat(wish.rarity)}</span>
+                      <span style="margin-left: 0.5rem; font-weight: 600;">${wish.itemName}</span>
+                      ${isFiveStar ? `<span class="up-badge ${isUp ? 'up-badge-up' : 'up-badge-permanent'}">${isUp ? '🎯 UP' : '🌿 常驻'}</span>` : ''}
+                    </div>
+                    <span style="color: var(--text-secondary); font-size: 0.875rem;">
+                      ${API.formatDate(wish.wishDate)}
+                    </span>
+                  </div>
+                  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <span class="banner-badge banner-${wish.bannerType}">${getBannerName(wish.bannerType)}</span>
+                    <span style="color: var(--text-secondary); font-size: 0.875rem;">版本 ${wish.version}</span>
+                  </div>
+                  ${wish.notes ? `<p style="margin-top: 0.5rem; color: var(--text-secondary); font-size: 0.875rem;">${wish.notes}</p>` : ''}
+                </div>
+              </div>
+            `}).join('')}
+          </div>
+        `;
+      } catch (error) {
+        console.error('加载时间线失败:', error);
+      }
+    };
+
+    // 获取卡池名称
+    const getBannerName = (type) => {
+      const names = {
+        'character': '角色池',
+        'weapon': '武器池',
+        'permanent': '常驻池',
+        'novice': '新手池'
+      };
+      return names[type] || type;
+    };
+
+    // 获取本地日期时间字符串
+    const getLocalDateTimeString = () => {
+      const now = new Date();
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    };
+
+    // 打开模态框
+    const openModal = (id = null) => {
+      editingId = id;
+      document.getElementById('modalTitle').textContent = id ? '编辑记录' : '添加抽卡记录';
+      document.getElementById('wishModal').classList.add('active');
+      
+      if (!id) {
+        document.getElementById('wishForm').reset();
+        document.getElementById('wishDate').value = getLocalDateTimeString();
+      }
+    };
+
+    // 关闭模态框
+    const closeModal = () => {
+      document.getElementById('wishModal').classList.remove('active');
+      editingId = null;
+      document.getElementById('wishForm').reset();
+    };
+
+    // 编辑记录
+    const editWish = async (id) => {
+      try {
+        const recordMode = currentUser?.recordMode || 'detailed';
+        const data = await API.wish.getAllByMode(recordMode, {});
+        const wish = data.wishes.find(w => w._id === id);
+        if (!wish) return;
+        
+        editingId = id;
+        
+        // 根据当前记录模式选择对应的模态框
+        if (recordMode === 'simple') {
+          // 简洁模式：使用简洁模式模态框
+          document.getElementById('simpleItemName').value = wish.itemName;
+          document.getElementById('simpleItemType').value = wish.itemType;
+          document.getElementById('simpleBannerType').value = wish.bannerType;
+          document.getElementById('simpleVersion').value = wish.version;
+          document.getElementById('simplePityCount').value = wish.pityCount || '';
+          document.getElementById('simpleWishDate').value = new Date(wish.wishDate).toISOString().slice(0, 16);
+          document.getElementById('simpleNotes').value = wish.notes || '';
+          
+          // 设置UP/常驻选择
+          const isUp = wish.isUp !== false;
+          const upRadios = document.querySelectorAll('input[name="simpleIsUp"]');
+          upRadios.forEach(radio => {
+            radio.checked = radio.value === (isUp ? 'true' : 'false');
+            radio.parentElement.classList.toggle('selected', radio.checked);
+          });
+          
+          document.getElementById('simpleWishModal').classList.add('active');
+        } else {
+          // 详细模式：使用详细模式模态框
+          document.getElementById('wishId').value = wish._id;
+          document.getElementById('itemName').value = wish.itemName;
+          document.getElementById('itemType').value = wish.itemType;
+          document.getElementById('rarity').value = wish.rarity;
+          document.getElementById('bannerType').value = wish.bannerType;
+          document.getElementById('version').value = wish.version;
+          document.getElementById('wishDate').value = new Date(wish.wishDate).toISOString().slice(0, 16);
+          document.getElementById('notes').value = wish.notes || '';
+          
+          // 更新UP选项显示状态
+          toggleUpOption();
+          
+          // 设置UP/常驻选择（仅五星）
+          if (wish.rarity === 5) {
+            const isUp = wish.isUp !== false;
+            const upRadios = document.querySelectorAll('input[name="isUp"]');
+            upRadios.forEach(radio => {
+              radio.checked = radio.value === (isUp ? 'true' : 'false');
+              radio.parentElement.classList.toggle('selected', radio.checked);
+            });
+          }
+          
+          openModal(id);
+        }
+      } catch (error) {
+        API.showToast('加载记录失败', 'error');
+      }
+    };
+
+    // 检查物品命座并返回提示信息（不直接显示toast）
+    const checkConstellationReminder = async (itemName, currentId = null) => {
+      const recordMode = currentUser?.recordMode || 'detailed';
+      const allData = await API.wish.getAllByMode(recordMode, { limit: 10000 });
+      const allWishes = allData.wishes;
+      
+      // 排除当前编辑的记录
+      const filteredWishes = currentId 
+        ? allWishes.filter(w => w._id !== currentId)
+        : allWishes;
+      
+      // 检查相同名称的物品（不区分大小写，去除空格）
+      const sameItems = filteredWishes.filter(w => 
+        w.itemName.trim().toLowerCase() === itemName.trim().toLowerCase()
+      );
+      
+      if (sameItems.length > 0) {
+        const constNumber = sameItems.length + 1;
+        
+        // 按时间排序获取之前的获取记录
+        const sortedItems = sameItems.sort((a, b) => new Date(a.wishDate) - new Date(b.wishDate));
+        const lastGot = sortedItems[sortedItems.length - 1];
+        
+        // 返回提示信息，不直接显示
+        return { 
+          isDuplicate: true, 
+          count: constNumber,
+          message: `第${constNumber}次获取「${itemName}」，上次：${API.formatDate(lastGot.wishDate)}`
+        };
+      }
+      
+      return { isDuplicate: false, count: 1, message: null };
+    };
+
+    // 保存记录
+    const saveWish = async () => {
+      const form = document.getElementById('wishForm');
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      
+      const itemName = document.getElementById('itemName').value;
+      const rarity = parseInt(document.getElementById('rarity').value);
+      const isUpRadio = document.querySelector('input[name="isUp"]:checked');
+      
+      // 检查命座提醒（新增记录时），获取提示信息
+      let duplicateInfo = null;
+      if (!editingId) {
+        duplicateInfo = await checkConstellationReminder(itemName);
+      }
+      
+      const data = {
+        itemName: itemName,
+        itemType: document.getElementById('itemType').value,
+        rarity: rarity,
+        bannerType: document.getElementById('bannerType').value,
+        version: document.getElementById('version').value,
+        wishDate: new Date(document.getElementById('wishDate').value).toISOString(),
+        notes: document.getElementById('notes').value,
+        isUp: rarity === 5 ? (isUpRadio ? isUpRadio.value === 'true' : true) : true,
+        recordMode: editingId ? undefined : 'detailed' // 编辑时保留原记录模式，新增时使用详细模式
+      };
+      
+      try {
+        if (editingId) {
+          await API.wish.update(editingId, data);
+          API.showToast('记录更新成功！');
+        } else {
+          await API.wish.create(data);
+          // 合并提示：如果有重复信息则显示合并后的提示，否则只显示成功
+          if (duplicateInfo && duplicateInfo.isDuplicate) {
+            API.showToast(`✅ 记录添加成功！${duplicateInfo.message}`);
+          } else {
+            API.showToast('记录添加成功！');
+          }
+        }
+        
+        closeModal();
+        editingId = null;
+        loadDashboard();
+        loadRecords();
+      } catch (error) {
+        API.showToast(error.message || '保存失败', 'error');
+      }
+    };
+
+    // 删除记录
+    const deleteWish = async (id) => {
+      if (!confirm('确定要删除这条记录吗？')) return;
+      
+      try {
+        await API.wish.delete(id);
+        API.showToast('记录已删除');
+        loadDashboard();
+        loadRecords();
+      } catch (error) {
+        API.showToast('删除失败', 'error');
+      }
+    };
+
+    // 点击模态框外部关闭
+    document.getElementById('wishModal').addEventListener('click', (e) => {
+      if (e.target.id === 'wishModal') closeModal();
+    });
+  </script>
+</body>
+</html>

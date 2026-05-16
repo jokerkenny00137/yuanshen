@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理员后台 - 祈愿追踪系统</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .admin-title {
+      font-size: 1.5rem;
+      color: var(--primary-gold);
+      font-weight: 600;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary-gold);
+    }
+
+    .stat-label {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      margin-top: 0.5rem;
+    }
+
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .user-table th,
+    .user-table td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .user-table th {
+      background: rgba(255, 255, 255, 0.03);
+      font-weight: 600;
+      color: var(--primary-gold);
+    }
+
+    .user-table tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn-sm {
+      padding: 0.4rem 0.8rem;
+      font-size: 0.8rem;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem;
+      max-width: 400px;
+      width: 90%;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      color: var(--primary-gold);
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--text-secondary);
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 0.75rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-primary);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .modal-actions button {
+      flex: 1;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-secondary);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-secondary);
+    }
+
+    .error-message {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #ef4444;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- 粒子背景 -->
+  <div class="particles" id="particles"></div>
+
+  <!-- 导航栏 -->
+  <nav class="navbar">
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <span>祈愿追踪</span>
+    </div>
+    <div class="nav-links">
+      <a href="/">概览</a>
+      <a href="/simulator">抽卡模拟</a>
+      <a href="/admin" class="active">⚙️ 管理后台</a>
+    </div>
+    <div class="user-menu">
+      <span class="username" id="username"></span>
+      <button class="btn btn-sm btn-secondary" onclick="API.logout()">退出</button>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <div class="container">
+    <div class="admin-header">
+      <h2 class="admin-title">⚙️ 管理员后台</h2>
+      <button class="btn btn-primary" onclick="loadData()">🔄 刷新数据</button>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-value" id="totalUsers">-</div>
+        <div class="stat-label">总用户数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalWishes">-</div>
+        <div class="stat-label">总抽卡记录</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="todayUsers">-</div>
+        <div class="stat-label">今日新增用户</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="todayWishes">-</div>
+        <div class="stat-label">今日抽卡记录</div>
+      </div>
+    </div>
+
+    <!-- 背景图片管理 -->
+    <div class="card" style="margin-bottom: 2rem;">
+      <div class="card-header">
+        <span class="card-title">🖼️ 背景图片管理</span>
+        <button class="btn btn-primary btn-sm" onclick="refreshBackgrounds()">🔄 刷新</button>
+      </div>
+      
+      <!-- 桌面端上传 -->
+      <div style="padding: 1.5rem 1.5rem 0.75rem;">
+        <h4 style="color: var(--primary-gold); margin-bottom: 1rem; font-size: 1rem;">
+          💻 电脑端背景 (建议 1920x1080 或更大)
+        </h4>
+        <div class="bg-upload-area" id="desktopUploadArea">
+          <div class="upload-icon">🖥️</div>
+          <p>点击或拖拽上传电脑端背景图片</p>
+          <p class="upload-hint">支持 JPG, PNG, WebP 格式，最大 10MB</p>
+        </div>
+        <input type="file" id="desktopFileInput" accept="image/*" style="display: none;">
+      </div>
+
+      <!-- 移动端上传 -->
+      <div style="padding: 0.75rem 1.5rem 1.5rem;">
+        <h4 style="color: var(--primary-gold); margin-bottom: 1rem; font-size: 1rem;">
+          📱 手机端背景 (建议 750x1334 或更大)
+        </h4>
+        <div class="bg-upload-area" id="mobileUploadArea">
+          <div class="upload-icon">📱</div>
+          <p>点击或拖拽上传手机端背景图片</p>
+          <p class="upload-hint">支持 JPG, PNG, WebP 格式，最大 10MB</p>
+        </div>
+        <input type="file" id="mobileFileInput" accept="image/*" style="display: none;">
+      </div>
+
+      <!-- 背景列表 -->
+      <div style="padding: 0 1.5rem 1.5rem;">
+        <div id="backgroundListContainer">
+          <div class="loading">加载背景列表...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 音乐管理 -->
+    <div class="card" style="margin-bottom: 2rem;">
+      <div class="card-header">
+        <span class="card-title">🎵 背景音乐管理</span>
+        <button class="btn btn-primary btn-sm" onclick="refreshMusicList()">🔄 刷新</button>
+      </div>
+      
+      <!-- 上传区域 -->
+      <div style="padding: 1.5rem;">
+        <div class="music-upload-area" id="musicUploadArea">
+          <div class="upload-icon">🎶</div>
+          <p>点击或拖拽音乐文件到此处上传</p>
+          <p class="upload-hint">支持 MP3, WAV, OGG, FLAC, AAC, M4A 格式，最大 50MB</p>
+        </div>
+        <input type="file" id="musicFileInput" accept="audio/*" style="display: none;">
+      </div>
+
+      <!-- 音乐列表 -->
+      <div style="padding: 0 1.5rem 1.5rem;">
+        <div id="musicListContainer">
+          <div class="loading">加载音乐列表...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 用户列表 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">👥 用户列表</span>
+      </div>
+      <div id="userListContainer">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重置密码模态框 -->
+  <div class="modal" id="resetPasswordModal">
+    <div class="modal-content">
+      <h3 class="modal-title">🔑 重置密码</h3>
+      <p id="resetPasswordUser" style="margin-bottom: 1rem; color: var(--text-secondary);"></p>
+      <div class="form-group">
+        <label>新密码</label>
+        <input type="password" id="newPassword" placeholder="请输入新密码（至少6位）">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" onclick="confirmResetPassword()">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除确认模态框 -->
+  <div class="modal" id="deleteUserModal">
+    <div class="modal-content">
+      <h3 class="modal-title">⚠️ 删除用户</h3>
+      <p id="deleteUserText" style="margin-bottom: 1rem;"></p>
+      <p style="color: #ef4444; font-size: 0.875rem;">此操作将删除该用户及其所有抽卡记录，不可恢复！</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+        <button class="btn btn-danger" onclick="confirmDeleteUser()">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除音乐确认模态框 -->
+  <div class="modal" id="deleteMusicModal">
+    <div class="modal-content">
+      <h3 class="modal-title">⚠️ 删除音乐</h3>
+      <p id="deleteMusicText" style="margin-bottom: 1rem;"></p>
+      <p style="color: #ef4444; font-size: 0.875rem;">此操作不可恢复，音乐文件将被永久删除！</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeMusicModal()">取消</button>
+        <button class="btn btn-danger" onclick="confirmDeleteMusic()">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除背景确认模态框 -->
+  <div class="modal" id="deleteBgModal">
+    <div class="modal-content">
+      <h3 class="modal-title">⚠️ 删除背景</h3>
+      <p id="deleteBgText" style="margin-bottom: 1rem;"></p>
+      <p style="color: #ef4444; font-size: 0.875rem;">此操作不可恢复，背景文件将被永久删除！</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeBgModal()">取消</button>
+        <button class="btn btn-danger" onclick="confirmDeleteBg()">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑音乐信息模态框 -->
+  <div class="modal" id="editMusicModal">
+    <div class="modal-content">
+      <h3 class="modal-title">✏️ 编辑音乐信息</h3>
+      <div class="form-group">
+        <label>歌曲标题</label>
+        <input type="text" id="editMusicTitle" placeholder="请输入歌曲标题">
+      </div>
+      <div class="form-group">
+        <label>艺术家</label>
+        <input type="text" id="editMusicArtist" placeholder="请输入艺术家名称">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeEditMusicModal()">取消</button>
+        <button class="btn btn-primary" onclick="confirmEditMusic()">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // 全局变量 - 使用window对象确保全局可访问
+    window.currentUserId = null;
+    window.selectedUserId = null;
+    window.selectedUsername = null;
+    window.selectedMusicId = null;
+    window.selectedMusicTitle = null;
+    window.musicList = [];
+    window.editingMusicId = null;
+
+    // 加载数据
+    async function loadData() {
+      try {
+        await Promise.all([
+          loadStats(),
+          loadUsers(),
+          loadMusicList()
+        ]);
+      } catch (error) {
+        console.error('加载数据失败:', error);
+        API.showToast('加载数据失败', 'error');
+      }
+    }
+
+    // 加载统计数据
+    async function loadStats() {
+      try {
+        const stats = await apiRequest('/api/admin/stats');
+        document.getElementById('totalUsers').textContent = stats.totalUsers;
+        document.getElementById('totalWishes').textContent = stats.totalWishes;
+        document.getElementById('todayUsers').textContent = stats.todayUsers;
+        document.getElementById('todayWishes').textContent = stats.todayWishes;
+      } catch (error) {
+        console.error('加载统计失败:', error);
+      }
+    }
+
+    // 加载用户列表
+    async function loadUsers() {
+      try {
+        const { users } = await apiRequest('/api/admin/users');
+        renderUserList(users);
+      } catch (error) {
+        document.getElementById('userListContainer').innerHTML = `
+          <div class="error-message">
+            加载用户列表失败: ${error.message || '无权限访问'}
+          </div>
+        `;
+      }
+    }
+
+    // 渲染用户列表
+    function renderUserList(users) {
+      if (users.length === 0) {
+        document.getElementById('userListContainer').innerHTML = `
+          <div class="empty-state">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">📭</div>
+            <p>暂无用户数据</p>
+          </div>
+        `;
+        return;
+      }
+
+      // 获取当前用户ID（使用window对象确保全局可访问）
+      var myUserId = window.currentUserId || null;
+      
+      // 使用传统循环而不是map，避免模板字符串中的变量问题
+      var tbodyHtml = '';
+      for (var i = 0; i < users.length; i++) {
+        var user = users[i];
+        var isCurrentUser = user.id === myUserId;
+        var deleteButton = isCurrentUser 
+          ? '<span style="color: var(--text-secondary); font-size: 0.75rem;">当前用户</span>'
+          : '<button class="btn btn-sm btn-danger" onclick="showDeleteUser(' + i + ')">删除</button>';
+        
+        tbodyHtml += '<tr>' +
+          '<td>' + user.username + '</td>' +
+          '<td>' + user.email + '</td>' +
+          '<td>' + new Date(user.createdAt).toLocaleString('zh-CN') + '</td>' +
+          '<td>' + user.wishCount + ' 条</td>' +
+          '<td>' +
+            '<div class="action-btns">' +
+              '<button class="btn btn-sm btn-secondary" onclick="showResetPassword(' + i + ')">重置密码</button>' +
+              deleteButton +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      }
+
+      // 存储用户列表到全局变量供后续使用
+      window.userList = users;
+
+      var html = '<table class="user-table">' +
+        '<thead>' +
+          '<tr>' +
+            '<th>用户名</th>' +
+            '<th>邮箱</th>' +
+            '<th>注册时间</th>' +
+            '<th>抽卡记录</th>' +
+            '<th>操作</th>' +
+          '</tr>' +
+        '</thead>' +
+        '<tbody>' + tbodyHtml + '</tbody>' +
+      '</table>';
+      document.getElementById('userListContainer').innerHTML = html;
+    }
+
+    // 显示重置密码模态框
+    function showResetPassword(index) {
+      var user = window.userList[index];
+      if (!user) return;
+      window.selectedUserId = user.id;
+      window.selectedUsername = user.username;
+      document.getElementById('resetPasswordUser').textContent = '用户: ' + user.username;
+      document.getElementById('newPassword').value = '';
+      document.getElementById('resetPasswordModal').classList.add('show');
+    }
+
+    // 显示删除用户模态框
+    function showDeleteUser(index) {
+      var user = window.userList[index];
+      if (!user) return;
+      window.selectedUserId = user.id;
+      window.selectedUsername = user.username;
+      document.getElementById('deleteUserText').textContent = '确定要删除用户 "' + user.username + '" 吗？';
+      document.getElementById('deleteUserModal').classList.add('show');
+    }
+
+    // 关闭模态框
+    function closeModal() {
+      document.getElementById('resetPasswordModal').classList.remove('show');
+      document.getElementById('deleteUserModal').classList.remove('show');
+      window.selectedUserId = null;
+      window.selectedUsername = null;
+    }
+
+    // 确认重置密码
+    async function confirmResetPassword() {
+      var newPassword = document.getElementById('newPassword').value;
+      if (!newPassword || newPassword.length < 6) {
+        API.showToast('密码长度至少为6个字符', 'error');
+        return;
+      }
+
+      try {
+        await apiRequest('/api/admin/users/' + window.selectedUserId + '/reset-password', {
+          method: 'POST',
+          body: { newPassword: newPassword }
+        });
+        API.showToast('密码重置成功');
+        closeModal();
+      } catch (error) {
+        API.showToast(error.message || '重置密码失败', 'error');
+      }
+    }
+
+    // 确认删除用户
+    async function confirmDeleteUser() {
+      try {
+        await apiRequest('/api/admin/users/' + window.selectedUserId, {
+          method: 'DELETE'
+        });
+        API.showToast('用户删除成功');
+        closeModal();
+        loadData(); // 刷新数据
+      } catch (error) {
+        API.showToast(error.message || '删除用户失败', 'error');
+      }
+    }
+
+    // 创建粒子背景
+    const createParticles = () => {
+      const container = document.getElementById('particles');
+      for (let i = 0; i < 30; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 15 + 's';
+        particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+        container.appendChild(particle);
+      }
+    };
+
+    // ==================== 音乐管理功能 ====================
+
+    // 加载音乐列表
+    async function loadMusicList() {
+      try {
+        const response = await fetch('/api/music', {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+          window.musicList = data.musicList || [];
+          renderMusicList();
+        }
+      } catch (error) {
+        console.error('加载音乐列表失败:', error);
+        document.getElementById('musicListContainer').innerHTML = `
+          <div class="error-message">加载音乐列表失败</div>
+        `;
+      }
+    }
+
+    // 渲染音乐列表
+    function renderMusicList() {
+      const container = document.getElementById('musicListContainer');
+      
+      if (window.musicList.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">🎵</div>
+            <p>暂无背景音乐</p>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;">
+              点击上方区域上传音乐文件
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '<div class="music-list">';
+      window.musicList.forEach((music, index) => {
+        const coverHtml = music.cover 
+          ? `<div class="music-cover" style="background-image: url('${music.cover}')"></div>`
+          : `<div class="music-cover music-cover-placeholder">🎵</div>`;
+        
+        html += `
+          <div class="music-item ${!music.isActive ? 'inactive' : ''}">
+            <div class="music-number">${index + 1}</div>
+            ${coverHtml}
+            <div class="music-info">
+              <div class="music-name">${escapeHtml(music.title)}</div>
+              <div class="music-meta">
+                ${escapeHtml(music.artist)} · ${music.fileSize} · ${music.originalName}
+              </div>
+            </div>
+            <div class="music-status">
+              <span class="status-badge ${music.isActive ? 'active' : 'inactive'}">
+                ${music.isActive ? '✓ 启用' : '✗ 禁用'}
+              </span>
+            </div>
+            <div class="music-actions">
+              <button class="btn btn-sm btn-secondary" onclick="showEditMusic(${index})">
+                编辑
+              </button>
+              <button class="btn btn-sm btn-secondary" onclick="uploadMusicCover('${music.id}')">
+                ${music.cover ? '更换封面' : '上传封面'}
+              </button>
+              <button class="btn btn-sm ${music.isActive ? 'btn-secondary' : 'btn-primary'}" 
+                      onclick="toggleMusicStatus('${music.id}', ${!music.isActive})">
+                ${music.isActive ? '禁用' : '启用'}
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="showDeleteMusic(${index})">
+                删除
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    // 上传音乐封面
+    async function uploadMusicCover(musicId) {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/jpeg,image/png,image/webp';
+      
+      input.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+          API.showToast('请上传 JPG, PNG 或 WebP 格式的图片', 'error');
+          return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+          API.showToast('图片大小不能超过5MB', 'error');
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('cover', file);
+
+        try {
+          API.showToast('正在上传封面...', 'success');
+          
+          const response = await fetch(`/api/music/${musicId}/cover`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: formData
+          });
+
+          const data = await response.json();
+          if (data.success) {
+            API.showToast('封面上传成功！');
+            loadMusicList();
+          } else {
+            API.showToast(data.message || '上传失败', 'error');
+          }
+        } catch (error) {
+          console.error('上传封面失败:', error);
+          API.showToast('上传失败', 'error');
+        }
+      };
+      
+      input.click();
+    }
+
+    // HTML转义
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // 刷新音乐列表
+    function refreshMusicList() {
+      loadMusicList();
+      API.showToast('音乐列表已刷新');
+    }
+
+    // 切换音乐状态
+    async function toggleMusicStatus(id, isActive) {
+      try {
+        const response = await fetch(`/api/music/${id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify({ isActive })
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          API.showToast(isActive ? '音乐已启用' : '音乐已禁用');
+          loadMusicList();
+        } else {
+          API.showToast(data.message || '操作失败', 'error');
+        }
+      } catch (error) {
+        console.error('切换音乐状态失败:', error);
+        API.showToast('操作失败', 'error');
+      }
+    }
+
+    // 显示删除音乐确认框
+    function showDeleteMusic(index) {
+      const music = window.musicList[index];
+      if (!music) return;
+      
+      window.selectedMusicId = music.id;
+      window.selectedMusicTitle = music.title;
+      document.getElementById('deleteMusicText').textContent = `确定要删除音乐 "${music.title}" 吗？`;
+      document.getElementById('deleteMusicModal').classList.add('show');
+    }
+
+    // 关闭音乐模态框
+    function closeMusicModal() {
+      document.getElementById('deleteMusicModal').classList.remove('show');
+      window.selectedMusicId = null;
+      window.selectedMusicTitle = null;
+    }
+
+    // 确认删除音乐
+    async function confirmDeleteMusic() {
+      try {
+        const response = await fetch(`/api/music/${window.selectedMusicId}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          API.showToast('音乐已删除');
+          closeMusicModal();
+          loadMusicList();
+        } else {
+          API.showToast(data.message || '删除失败', 'error');
+        }
+      } catch (error) {
+        console.error('删除音乐失败:', error);
+        API.showToast('删除失败', 'error');
+      }
+    }
+
+    // 显示编辑音乐模态框
+    function showEditMusic(index) {
+      const music = window.musicList[index];
+      if (!music) return;
+      
+      window.editingMusicId = music.id;
+      document.getElementById('editMusicTitle').value = music.title || '';
+      document.getElementById('editMusicArtist').value = music.artist || '';
+      document.getElementById('editMusicModal').classList.add('show');
+    }
+
+    // 关闭编辑音乐模态框
+    function closeEditMusicModal() {
+      document.getElementById('editMusicModal').classList.remove('show');
+      window.editingMusicId = null;
+    }
+
+    // 确认编辑音乐
+    async function confirmEditMusic() {
+      const title = document.getElementById('editMusicTitle').value.trim();
+      const artist = document.getElementById('editMusicArtist').value.trim();
+
+      if (!title) {
+        API.showToast('歌曲标题不能为空', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/music/${window.editingMusicId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify({ title, artist })
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          API.showToast('音乐信息已更新');
+          closeEditMusicModal();
+          loadMusicList();
+        } else {
+          API.showToast(data.message || '更新失败', 'error');
+        }
+      } catch (error) {
+        console.error('更新音乐信息失败:', error);
+        API.showToast('更新失败', 'error');
+      }
+    }
+
+    // 上传音乐文件
+    async function uploadMusicFile(file) {
+      if (!file) return;
+
+      // 检查文件类型
+      const allowedTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/flac', 'audio/aac', 'audio/m4a', 'audio/x-m4a'];
+      if (!allowedTypes.includes(file.type)) {
+        API.showToast('不支持的音频格式', 'error');
+        return;
+      }
+
+      // 检查文件大小 (50MB)
+      if (file.size > 50 * 1024 * 1024) {
+        API.showToast('文件大小超过50MB限制', 'error');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('music', file);
+      formData.append('title', file.name.replace(/\\.[^/.]+$/, ''));
+      formData.append('artist', '未知艺术家');
+
+      try {
+        API.showToast('正在上传...', 'success');
+        
+        const response = await fetch('/api/music/upload', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: formData
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          API.showToast('音乐上传成功！');
+          loadMusicList();
+        } else {
+          API.showToast(data.message || '上传失败', 'error');
+        }
+      } catch (error) {
+        console.error('上传音乐失败:', error);
+        API.showToast('上传失败', 'error');
+      }
+    }
+
+    // ==================== 背景图片管理功能 ====================
+
+    let backgroundList = [];
+    let selectedBgId = null;
+    let selectedBgName = null;
+
+    // 加载背景列表
+    async function loadBackgrounds() {
+      try {
+        const response = await fetch('/api/backgrounds/all', {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+          backgroundList = data.backgrounds || [];
+          renderBackgroundList();
+        }
+      } catch (error) {
+        console.error('加载背景列表失败:', error);
+        document.getElementById('backgroundListContainer').innerHTML = `
+          <div class="error-message">加载背景列表失败</div>
+        `;
+      }
+    }
+
+    // 渲染背景列表
+    function renderBackgroundList() {
+      const container = document.getElementById('backgroundListContainer');
+      
+      if (backgroundList.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">🖼️</div>
+            <p>暂无背景图片</p>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;">
+              点击上方区域上传背景图片
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '<div class="bg-list">';
+      backgroundList.forEach((bg, index) => {
+        const typeIcon = bg.type === 'desktop' ? '💻' : '📱';
+        html += `
+          <div class="bg-item ${!bg.isActive ? 'inactive' : ''}">
+            <div class="bg-preview">
+              <img src="${bg.url}" alt="${bg.name}" loading="lazy">
+              <div class="bg-type-badge">${typeIcon} ${bg.type === 'desktop' ? '电脑' : '手机'}</div>
+            </div>
+            <div class="bg-info">
+              <div class="bg-name">${escapeHtml(bg.name)}</div>
+              <div class="bg-meta">上传于 ${new Date(bg.createdAt).toLocaleDateString('zh-CN')}</div>
+            </div>
+            <div class="bg-status">
+              <span class="status-badge ${bg.isActive ? 'active' : 'inactive'}">
+                ${bg.isActive ? '✓ 启用' : '✗ 禁用'}
+              </span>
+            </div>
+            <div class="bg-actions">
+              <button class="btn btn-sm ${bg.isActive ? 'btn-secondary' : 'btn-primary'}" 
+                      onclick="toggleBgStatus('${bg._id}', ${!bg.isActive})">
+                ${bg.isActive ? '禁用' : '启用'}
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="showDeleteBg('${bg._id}', '${escapeHtml(bg.name)}')">
+                删除
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    // 刷新背景列表
+    function refreshBackgrounds() {
+      loadBackgrounds();
+      API.showToast('背景列表已刷新');
+    }
+
+    // 上传背景文件
+    async function uploadBgFile(file, type) {
+      if (!file) return;
+
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      if (!allowedTypes.includes(file.type)) {
+        API.showToast('不支持的图片格式', 'error');
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        API.showToast('文件大小超过10MB限制', 'error');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('background', file);
+      formData.append('name', file.name.replace(/\.[^/.]+$/, ''));
+      formData.append('type', type);
+
+      try {
+        API.showToast('正在上传...', 'success');
+        
+        const response = await fetch('/api/backgrounds/upload', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: formData
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          API.showToast('背景上传成功！');
+          loadBackgrounds();
+        } else {
+          API.showToast(data.message || '上传失败', 'error');
+        }
+      } catch (error) {
+        console.error('上传背景失败:', error);
+        API.showToast('上传失败', 'error');
+      }
+    }
+
+    // 切换背景状态
+    async function toggleBgStatus(id, isActive) {
+      try {
+        const response = await fetch(`/api/backgrounds/${id}/toggle`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          API.showToast(isActive ? '背景已启用' : '背景已禁用');
+          loadBackgrounds();
+        } else {
+          API.showToast(data.message || '操作失败', 'error');
+        }
+      } catch (error) {
+        console.error('切换背景状态失败:', error);
+        API.showToast('操作失败', 'error');
+      }
+    }
+
+    // 显示删除背景确认框
+    function showDeleteBg(id, name) {
+      selectedBgId = id;
+      selectedBgName = name;
+      document.getElementById('deleteBgText').textContent = `确定要删除背景 "${name}" 吗？`;
+      document.getElementById('deleteBgModal').classList.add('show');
+    }
+
+    // 关闭背景模态框
+    function closeBgModal() {
+      document.getElementById('deleteBgModal').classList.remove('show');
+      selectedBgId = null;
+      selectedBgName = null;
+    }
+
+    // 确认删除背景
+    async function confirmDeleteBg() {
+      try {
+        const response = await fetch(`/api/backgrounds/${selectedBgId}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          API.showToast('背景已删除');
+          closeBgModal();
+          loadBackgrounds();
+        } else {
+          API.showToast(data.message || '删除失败', 'error');
+        }
+      } catch (error) {
+        console.error('删除背景失败:', error);
+        API.showToast('删除失败', 'error');
+      }
+    }
+
+    // ==================== 初始化 ====================
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // 检查登录状态
+      const { isLoggedIn, user } = API.checkAuth();
+      if (!isLoggedIn) {
+        window.location.href = '/login';
+        return;
+      }
+
+      window.currentUserId = user?.id;
+      document.getElementById('username').textContent = user?.username || '管理员';
+
+      // 创建粒子背景
+      createParticles();
+
+      // 加载数据
+      loadData();
+      loadBackgrounds();
+
+      // 初始化音乐上传功能
+      const uploadArea = document.getElementById('musicUploadArea');
+      const fileInput = document.getElementById('musicFileInput');
+
+      uploadArea.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+          uploadMusicFile(e.target.files[0]);
+          fileInput.value = ''; // 清空以便重复选择同一文件
+        }
+      });
+
+      // 拖拽上传
+      uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+      });
+
+      uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+      });
+
+      uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          uploadMusicFile(files[0]);
+        }
+      });
+
+      // 初始化背景上传功能 - 桌面端
+      const desktopUploadArea = document.getElementById('desktopUploadArea');
+      const desktopFileInput = document.getElementById('desktopFileInput');
+
+      desktopUploadArea.addEventListener('click', () => desktopFileInput.click());
+
+      desktopFileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+          uploadBgFile(e.target.files[0], 'desktop');
+          desktopFileInput.value = '';
+        }
+      });
+
+      desktopUploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        desktopUploadArea.classList.add('dragover');
+      });
+
+      desktopUploadArea.addEventListener('dragleave', () => {
+        desktopUploadArea.classList.remove('dragover');
+      });
+
+      desktopUploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        desktopUploadArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          uploadBgFile(files[0], 'desktop');
+        }
+      });
+
+      // 初始化背景上传功能 - 移动端
+      const mobileUploadArea = document.getElementById('mobileUploadArea');
+      const mobileFileInput = document.getElementById('mobileFileInput');
+
+      mobileUploadArea.addEventListener('click', () => mobileFileInput.click());
+
+      mobileFileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+          uploadBgFile(e.target.files[0], 'mobile');
+          mobileFileInput.value = '';
+        }
+      });
+
+      mobileUploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        mobileUploadArea.classList.add('dragover');
+      });
+
+      mobileUploadArea.addEventListener('dragleave', () => {
+        mobileUploadArea.classList.remove('dragover');
+      });
+
+      mobileUploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        mobileUploadArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          uploadBgFile(files[0], 'mobile');
+        }
+      });
+    });
+
+    // 点击模态框外部关闭
+    document.querySelectorAll('.modal').forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          const modalId = modal.id;
+          if (modalId === 'resetPasswordModal' || modalId === 'deleteUserModal') {
+            closeModal();
+          } else if (modalId === 'deleteMusicModal') {
+            closeMusicModal();
+          } else if (modalId === 'deleteBgModal') {
+            closeBgModal();
+          } else if (modalId === 'editMusicModal') {
+            closeEditMusicModal();
+          }
+        }
+      });
+    });
+  </script>
+  <style>
+    /* 背景图片管理样式 */
+    .bg-upload-area {
+      border: 2px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .bg-upload-area:hover,
+    .bg-upload-area.dragover {
+      border-color: var(--primary-gold);
+      background: rgba(201, 162, 39, 0.05);
+    }
+
+    .bg-upload-area .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      opacity: 0.5;
+    }
+
+    .bg-upload-area:hover .upload-icon {
+      opacity: 1;
+    }
+
+    .bg-upload-area p {
+      color: var(--text-secondary);
+      margin-bottom: 0.25rem;
+      font-size: 0.9rem;
+    }
+
+    .bg-upload-area .upload-hint {
+      font-size: 0.75rem;
+      opacity: 0.6;
+    }
+
+    .bg-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .bg-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .bg-item:hover {
+      border-color: var(--primary-gold);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-gold);
+    }
+
+    .bg-item.inactive {
+      opacity: 0.6;
+    }
+
+    .bg-preview {
+      position: relative;
+      height: 150px;
+      overflow: hidden;
+    }
+
+    .bg-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+
+    .bg-item:hover .bg-preview img {
+      transform: scale(1.05);
+    }
+
+    .bg-type-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 8px;
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: var(--text-primary);
+      backdrop-filter: blur(4px);
+    }
+
+    .bg-info {
+      padding: 0.75rem 1rem;
+    }
+
+    .bg-name {
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bg-meta {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    .bg-status {
+      padding: 0 1rem;
+      padding-bottom: 0.5rem;
+    }
+
+    .bg-status .status-badge {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .bg-status .status-badge.active {
+      background: rgba(90, 154, 90, 0.2);
+      color: #5a9a5a;
+    }
+
+    .bg-status .status-badge.inactive {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    .bg-actions {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0 1rem 1rem;
+    }
+
+    .bg-actions button {
+      flex: 1;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.75rem;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 1rem;
+      }
+      
+      .admin-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+      
+      .admin-title {
+        font-size: 1.5rem;
+      }
+      
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+      }
+      
+      .stat-card {
+        padding: 1rem;
+      }
+      
+      .stat-value {
+        font-size: 1.5rem;
+      }
+      
+      .bg-list {
+        grid-template-columns: 1fr;
+      }
+      
+      .bg-upload-area {
+        padding: 1.5rem 1rem;
+      }
+      
+      .bg-upload-area .upload-icon {
+        font-size: 2rem;
+      }
+      
+      .user-table {
+        font-size: 0.85rem;
+      }
+      
+      .user-table th,
+      .user-table td {
+        padding: 0.75rem 0.5rem;
+      }
+      
+      .user-table .btn-sm {
+        padding: 0.3rem 0.6rem;
+        font-size: 0.7rem;
+      }
+      
+      .tabs {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      
+      .tab-btn {
+        padding: 0.6rem 1rem;
+        font-size: 0.85rem;
+      }
+      
+      .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+      
+      .card {
+        padding: 1rem;
+      }
+      
+      .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+      
+      .bg-actions {
+        flex-wrap: wrap;
+      }
+      
+      .bg-actions button {
+        flex: 1 1 calc(50% - 0.25rem);
+      }
+      
+      .modal-content {
+        width: 95%;
+        max-width: none;
+        margin: 1rem;
+      }
+      
+      .music-item {
+        flex-wrap: wrap;
+        padding: 0.75rem;
+      }
+      
+      .music-item .music-cover,
+      .music-item .music-cover-placeholder {
+        width: 40px;
+        height: 40px;
+      }
+      
+      .music-item .music-info {
+        width: calc(100% - 80px);
+        flex: none;
+      }
+      
+      .music-item .music-status,
+      .music-item .music-actions {
+        width: 100%;
+        justify-content: flex-end;
+        margin-top: 0.5rem;
+      }
+      
+      .music-actions {
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      
+      .music-actions button {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.7rem;
+      }
+      
+      #editMusicModal .modal-content {
+        max-width: 450px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .admin-title {
+        font-size: 1.25rem;
+      }
+      
+      .bg-actions button {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</body>
+</html>

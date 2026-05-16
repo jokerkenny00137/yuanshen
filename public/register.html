@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注册 - 原神抽卡记录</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- 动态背景层 -->
+  <div class="dynamic-background" id="dynamicBackground"></div>
+  <div class="background-overlay" id="backgroundOverlay"></div>
+  
+  <!-- 粒子背景 -->
+  <div class="particles" id="particles"></div>
+  
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">✦</div>
+      <h1 class="auth-title">开启您的旅程</h1>
+      <p class="auth-subtitle">创建账户开始记录抽卡历史</p>
+      
+      <form class="auth-form" id="registerForm">
+        <div class="form-group">
+          <label class="form-label">用户名</label>
+          <input type="text" class="form-input" id="username" required 
+                 placeholder="请输入用户名（3-20个字符）" minlength="3" maxlength="20">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">邮箱</label>
+          <input type="email" class="form-input" id="email" required placeholder="请输入邮箱地址">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">密码</label>
+          <input type="password" class="form-input" id="password" required 
+                 placeholder="请输入密码（至少6个字符）" minlength="6">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">确认密码</label>
+          <input type="password" class="form-input" id="confirmPassword" required placeholder="请再次输入密码">
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          注册
+        </button>
+      </form>
+      
+      <div class="auth-footer">
+        已有账号？<a href="/login">立即登录</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // 创建粒子背景
+    const createParticles = () => {
+      const container = document.getElementById('particles');
+      for (let i = 0; i < 30; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 15 + 's';
+        particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+        container.appendChild(particle);
+      }
+    };
+    createParticles();
+
+    // 检查是否已登录
+    const { isLoggedIn } = API.checkAuth();
+    if (isLoggedIn) {
+      window.location.href = '/';
+    }
+
+    // 加载注册页背景 - 优先使用"花海双星"
+    async function loadRegisterBackground() {
+      try {
+        const response = await fetch('/api/backgrounds');
+        const data = await response.json();
+        
+        if (data.success && data.backgrounds && data.backgrounds.length > 0) {
+          const isMobile = window.matchMedia('(max-width: 768px)').matches;
+          const deviceType = isMobile ? 'mobile' : 'desktop';
+          
+          // 优先查找"花海双星"背景
+          let bg = data.backgrounds.find(b => 
+            b.type === deviceType && 
+            b.isActive && 
+            b.name && b.name.includes('花海双星')
+          );
+          
+          // 如果没找到花海双星，查找对应设备类型的任何背景
+          if (!bg) {
+            bg = data.backgrounds.find(b => b.type === deviceType && b.isActive);
+          }
+          
+          // 还是没找到，使用任何可用背景
+          if (!bg) {
+            bg = data.backgrounds.find(b => b.isActive);
+          }
+          
+          if (bg) {
+            const bgLayer = document.getElementById('dynamicBackground');
+            if (bgLayer) {
+              // 预加载图片
+              const img = new Image();
+              img.onload = () => {
+                bgLayer.style.backgroundImage = `url(${bg.url})`;
+              };
+              img.src = bg.url;
+            }
+          }
+        }
+      } catch (error) {
+        console.error('加载注册背景失败:', error);
+      }
+    }
+    
+    // 页面加载完成后加载背景
+    loadRegisterBackground();
+
+    // 注册表单提交
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const username = document.getElementById('username').value;
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      const btn = e.target.querySelector('button[type="submit"]');
+      
+      if (password !== confirmPassword) {
+        API.showToast('两次输入的密码不一致', 'error');
+        return;
+      }
+      
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading"></span> 注册中...';
+      
+      try {
+        const data = await API.auth.register(username, email, password);
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        API.showToast('注册成功！');
+        setTimeout(() => window.location.href = '/', 1000);
+      } catch (error) {
+        API.showToast(error.message || '注册失败', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '注册';
+      }
+    });
+  </script>
+</body>
+</html>

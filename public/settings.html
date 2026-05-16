@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>设置 - 原神抽卡记录</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/themes.css">
+  <style>
+    .settings-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .settings-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .settings-section-title {
+      font-size: 1.1rem;
+      color: var(--primary-gold);
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .mode-options {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .mode-option {
+      background: rgba(255, 255, 255, 0.03);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .mode-option:hover {
+      border-color: var(--primary-gold);
+    }
+
+    .mode-option.selected {
+      border-color: var(--primary-gold);
+      background: linear-gradient(135deg, rgba(201, 162, 39, 0.1), rgba(201, 162, 39, 0.05));
+    }
+
+    .mode-option input[type="radio"] {
+      margin-top: 0.25rem;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary-gold);
+    }
+
+    .mode-content {
+      flex: 1;
+    }
+
+    .mode-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .mode-desc {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .current-mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(201, 162, 39, 0.1);
+      border: 1px solid var(--primary-gold);
+      border-radius: 20px;
+      font-size: 0.875rem;
+      color: var(--primary-gold);
+      margin-bottom: 1rem;
+    }
+
+    .save-btn {
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .info-box {
+      background: rgba(201, 162, 39, 0.05);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .info-box strong {
+      color: var(--primary-gold);
+    }
+
+    /* 主题选择样式 */
+    .theme-options {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .theme-option {
+      flex: 1;
+      min-width: 150px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .theme-option:hover {
+      border-color: var(--primary-gold);
+      transform: translateY(-2px);
+    }
+
+    .theme-option.selected {
+      border-color: var(--primary-gold);
+      background: linear-gradient(135deg, rgba(201, 162, 39, 0.1), rgba(201, 162, 39, 0.05));
+      box-shadow: 0 0 20px rgba(201, 162, 39, 0.2);
+    }
+
+    .theme-preview {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 1rem;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      transition: all 0.3s ease;
+    }
+
+    .theme-default .theme-preview {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 2px solid #c9a227;
+    }
+
+    .theme-spring-preview .theme-preview {
+      background: linear-gradient(135deg, #c41e3a, #8b0000);
+      border: 2px solid #ffd700;
+    }
+
+    .theme-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .theme-desc {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .current-theme-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(201, 162, 39, 0.1);
+      border: 1px solid var(--primary-gold);
+      border-radius: 20px;
+      font-size: 0.875rem;
+      color: var(--primary-gold);
+      margin-bottom: 1rem;
+    }
+
+    /* 背景选择样式 */
+    .current-bg-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(201, 162, 39, 0.1);
+      border: 1px solid var(--primary-gold);
+      border-radius: 20px;
+      font-size: 0.875rem;
+      color: var(--primary-gold);
+      margin-bottom: 1rem;
+    }
+
+    .bg-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 1rem;
+    }
+
+    .bg-option {
+      background: rgba(255, 255, 255, 0.03);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bg-option:hover {
+      border-color: var(--primary-gold);
+      transform: translateY(-2px);
+    }
+
+    .bg-option.selected {
+      border-color: var(--primary-gold);
+      background: linear-gradient(135deg, rgba(201, 162, 39, 0.1), rgba(201, 162, 39, 0.05));
+      box-shadow: 0 0 20px rgba(201, 162, 39, 0.2);
+    }
+
+    .bg-option.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      background: var(--primary-gold);
+      color: #1a1a2e;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bg-preview {
+      width: 100%;
+      height: 100px;
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bg-preview.default-bg {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 2px solid #c9a227;
+      font-size: 2rem;
+      color: var(--primary-gold);
+    }
+
+    .bg-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+
+    .bg-option:hover .bg-preview img {
+      transform: scale(1.1);
+    }
+
+    .bg-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      margin-bottom: 0.25rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bg-desc {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 768px) {
+      .bg-options {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 粒子背景 -->
+  <div class="particles" id="particles"></div>
+
+  <!-- 新春灯笼装饰 -->
+  <div class="spring-lantern left" id="springLanternLeft" style="display: none;"></div>
+  <div class="spring-lantern right" id="springLanternRight" style="display: none;"></div>
+
+  <!-- 导航栏 -->
+  <nav class="navbar">
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <span>祈愿追踪</span>
+    </div>
+    <div class="nav-links">
+      <a href="/">概览</a>
+      <a href="/simulator">🎲 抽卡模拟</a>
+      <a href="/settings" class="active">⚙️ 设置</a>
+    </div>
+    <div class="user-menu">
+      <span class="username" id="username"></span>
+      <button class="btn btn-sm btn-secondary" onclick="API.logout()">退出</button>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <div class="container">
+    <div class="settings-container">
+      <div class="section-header">
+        <h2 class="section-title">⚙️ 设置</h2>
+      </div>
+
+      <!-- 主题设置 -->
+      <div class="settings-section">
+        <h3 class="settings-section-title">🎨 界面主题</h3>
+        
+        <div class="current-theme-badge" id="currentThemeBadge">
+          当前主题: <span id="currentThemeText">原神主题</span>
+        </div>
+
+        <div class="theme-options">
+          <div class="theme-option theme-default" id="defaultThemeOption" onclick="selectTheme('default')">
+            <div class="theme-preview">✦</div>
+            <div class="theme-title">原神主题</div>
+            <div class="theme-desc">经典原神风格配色</div>
+          </div>
+
+          <div class="theme-option theme-spring-preview" id="springThemeOption" onclick="selectTheme('spring')">
+            <div class="theme-preview">🧧</div>
+            <div class="theme-title">新春主题</div>
+            <div class="theme-desc">喜庆新春红金配色</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary save-btn" onclick="saveTheme()" style="margin-top: 1rem;">
+          💾 保存主题设置
+        </button>
+      </div>
+
+      <!-- 记录模式设置 -->
+      <div class="settings-section">
+        <h3 class="settings-section-title">📝 记录模式</h3>
+        
+        <div class="current-mode-badge" id="currentModeBadge">
+          当前模式: <span id="currentModeText">详细模式</span>
+        </div>
+
+        <div class="mode-options">
+          <label class="mode-option" id="detailedOption">
+            <input type="radio" name="recordMode" value="detailed" onchange="selectMode('detailed')">
+            <div class="mode-content">
+              <div class="mode-title">📋 详细模式</div>
+              <div class="mode-desc">
+                记录所有抽卡结果（三星、四星、五星）<br>
+                适合想要完整追踪所有抽卡的玩家
+              </div>
+            </div>
+          </label>
+
+          <label class="mode-option" id="simpleOption">
+            <input type="radio" name="recordMode" value="simple" onchange="selectMode('simple')">
+            <div class="mode-content">
+              <div class="mode-title">⭐ 简洁模式</div>
+              <div class="mode-desc">
+                只记录五星和距离上次五星的抽数<br>
+                适合只关注五星出货的玩家
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <div class="info-box">
+          <strong>💡 提示：</strong>切换记录模式不会影响已有的抽卡记录，但会改变添加记录的方式和统计显示。
+        </div>
+
+        <button class="btn btn-primary save-btn" onclick="saveMode()">
+          💾 保存设置
+        </button>
+      </div>
+
+      <!-- 背景设置 -->
+      <div class="settings-section">
+        <h3 class="settings-section-title">🖼️ 背景设置</h3>
+        
+        <!-- 设备切换标签 -->
+        <div class="device-tabs" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+          <button class="btn btn-sm ${window.matchMedia('(max-width: 768px)').matches ? 'btn-secondary' : 'btn-primary'}" id="desktopTab" onclick="switchDeviceTab('desktop')">
+            💻 电脑端
+          </button>
+          <button class="btn btn-sm ${window.matchMedia('(max-width: 768px)').matches ? 'btn-primary' : 'btn-secondary'}" id="mobileTab" onclick="switchDeviceTab('mobile')">
+            📱 手机端
+          </button>
+        </div>
+        
+        <div class="current-bg-badge" id="currentBgBadge">
+          当前<span id="currentDeviceLabel">电脑端</span>背景: <span id="currentBgText">默认背景</span>
+        </div>
+
+        <div class="bg-options" id="bgOptions">
+          <!-- 动态加载背景 -->
+        </div>
+
+        <button class="btn btn-primary save-btn" onclick="saveBackground()" style="margin-top: 1rem;">
+          💾 保存背景设置
+        </button>
+      </div>
+
+      <!-- 账号设置 -->
+      <div class="settings-section">
+        <h3 class="settings-section-title">👤 账号信息</h3>
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: rgba(255,255,255,0.03); border-radius: 8px;">
+            <span style="color: var(--text-secondary);">用户名</span>
+            <span id="userNameDisplay" style="font-weight: 600;">-</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: rgba(255,255,255,0.03); border-radius: 8px;">
+            <span style="color: var(--text-secondary);">邮箱</span>
+            <span id="userEmailDisplay" style="font-weight: 600;">-</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/background.js"></script>
+  <script src="/js/music-player.js"></script>
+  <script>
+    let currentMode = 'detailed';
+    let selectedMode = 'detailed';
+    let currentTheme = 'default';
+    let selectedTheme = 'default';
+    let currentDeviceType = window.matchMedia('(max-width: 768px)').matches ? 'mobile' : 'desktop';
+    let desktopBackground = null;
+    let mobileBackground = null;
+    let selectedBackground = null;
+    let backgroundList = [];
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 检查登录状态
+      const { isLoggedIn, user } = API.checkAuth();
+      if (!isLoggedIn) {
+        window.location.href = '/login';
+        return;
+      }
+
+      document.getElementById('username').textContent = user?.username || '旅行者';
+      document.getElementById('userNameDisplay').textContent = user?.username || '-';
+      document.getElementById('userEmailDisplay').textContent = user?.email || '-';
+
+      // 设置当前主题
+      currentTheme = user?.theme || 'default';
+      selectedTheme = currentTheme;
+      applyTheme(currentTheme);
+      updateThemeUI();
+
+      // 设置当前模式
+      currentMode = user?.recordMode || 'detailed';
+      selectedMode = currentMode;
+      updateModeUI();
+
+      // 加载背景设置
+      await loadBackgroundSettings();
+
+      // 创建粒子背景
+      createParticles();
+    });
+
+    // 加载背景设置
+    async function loadBackgroundSettings() {
+      try {
+        // 获取所有可用背景
+        const response = await fetch('/api/backgrounds');
+        const data = await response.json();
+        
+        if (data.success) {
+          backgroundList = data.backgrounds || [];
+          
+          // 获取用户当前背景设置
+          const userResponse = await fetch('/api/backgrounds/user/current', {
+            headers: {
+              'Authorization': `Bearer ${localStorage.getItem('token')}`
+            }
+          });
+          const userData = await userResponse.json();
+          
+          if (userData.success) {
+            desktopBackground = userData.userBackground?.desktopId;
+            mobileBackground = userData.userBackground?.mobileId;
+            // 根据当前设备类型设置选中的背景
+            selectedBackground = currentDeviceType === 'mobile' ? mobileBackground : desktopBackground;
+          }
+          
+          renderBackgroundOptions();
+          updateBackgroundUI();
+        }
+      } catch (error) {
+        console.error('加载背景设置失败:', error);
+      }
+    }
+
+    // 切换设备标签
+    function switchDeviceTab(deviceType) {
+      currentDeviceType = deviceType;
+      
+      // 更新标签样式
+      document.getElementById('desktopTab').className = `btn btn-sm ${deviceType === 'desktop' ? 'btn-primary' : 'btn-secondary'}`;
+      document.getElementById('mobileTab').className = `btn btn-sm ${deviceType === 'mobile' ? 'btn-primary' : 'btn-secondary'}`;
+      
+      // 更新当前设备标签文字
+      document.getElementById('currentDeviceLabel').textContent = deviceType === 'mobile' ? '手机端' : '电脑端';
+      
+      // 根据设备类型设置选中的背景
+      selectedBackground = deviceType === 'mobile' ? mobileBackground : desktopBackground;
+      
+      renderBackgroundOptions();
+      updateBackgroundUI();
+    }
+
+    // 渲染背景选项
+    function renderBackgroundOptions() {
+      const container = document.getElementById('bgOptions');
+      // 根据当前选中的设备类型筛选背景
+      let deviceBackgrounds = backgroundList.filter(bg => bg.type === currentDeviceType && bg.isActive);
+      
+      // 如果当前设备类型没有背景，则显示所有可用背景
+      if (deviceBackgrounds.length === 0) {
+        deviceBackgrounds = backgroundList.filter(bg => bg.isActive);
+      }
+      
+      // 如果没有可用背景，显示提示
+      if (deviceBackgrounds.length === 0) {
+        container.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--text-secondary);">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🖼️</div>
+            <p>暂无可用背景</p>
+            <p style="font-size: 0.875rem; margin-top: 0.5rem;">请联系管理员上传背景图片</p>
+          </div>
+        `;
+        return;
+      }
+      
+      // 如果当前没有选中背景，默认选中第一个
+      if (!selectedBackground && deviceBackgrounds.length > 0) {
+        selectedBackground = deviceBackgrounds[0]._id;
+      }
+      
+      let html = '';
+      deviceBackgrounds.forEach(bg => {
+        html += `
+          <div class="bg-option ${selectedBackground === bg._id ? 'selected' : ''}" data-id="${bg._id}" onclick="selectBackground('${bg._id}')">
+            <div class="bg-preview">
+              <img src="${bg.url}" alt="${bg.name}" loading="lazy">
+            </div>
+            <div class="bg-title">${escapeHtml(bg.name)}</div>
+            <div class="bg-desc">${bg.type === 'desktop' ? '💻 电脑端' : '📱 手机端'}</div>
+          </div>
+        `;
+      });
+      
+      container.innerHTML = html;
+    }
+
+    // HTML转义
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // 选择背景
+    function selectBackground(bgId) {
+      selectedBackground = bgId;
+      updateBackgroundUI();
+      
+      // 预览背景效果（仅预览当前设备类型的背景）
+      const bgManager = window.backgroundManager;
+      if (bgManager && bgId) {
+        // 临时切换背景预览
+        const tempBg = backgroundList.find(b => b._id === bgId && b.type === currentDeviceType);
+        if (tempBg) {
+          bgManager.previewBackground(bgId);
+        }
+      }
+    }
+
+    // 更新背景UI
+    function updateBackgroundUI() {
+      document.querySelectorAll('.bg-option').forEach(el => {
+        el.classList.remove('selected');
+        if (el.dataset.id === selectedBackground) {
+          el.classList.add('selected');
+        }
+      });
+      
+      const currentBgId = currentDeviceType === 'mobile' ? mobileBackground : desktopBackground;
+      const selectedBg = backgroundList.find(bg => bg._id === currentBgId);
+      document.getElementById('currentBgText').textContent = selectedBg?.name || '未选择';
+    }
+
+    // 保存背景设置
+    async function saveBackground() {
+      const currentBgId = currentDeviceType === 'mobile' ? mobileBackground : desktopBackground;
+      if (selectedBackground === currentBgId) {
+        API.showToast('背景未更改');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/backgrounds/user/select', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify({ 
+            backgroundId: selectedBackground,
+            deviceType: currentDeviceType
+          })
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          // 更新对应设备的背景设置
+          if (currentDeviceType === 'mobile') {
+            mobileBackground = selectedBackground;
+          } else {
+            desktopBackground = selectedBackground;
+          }
+          updateBackgroundUI();
+          
+          // 如果当前设备类型匹配，则应用背景
+          const bgManager = window.backgroundManager;
+          if (bgManager && bgManager.getCurrentDeviceType() === currentDeviceType) {
+            bgManager.applyBackground(selectedBackground);
+          }
+          
+          API.showToast(`${currentDeviceType === 'mobile' ? '手机端' : '电脑端'}背景设置已保存`);
+        } else {
+          API.showToast(data.message || '保存失败', 'error');
+        }
+      } catch (error) {
+        console.error('保存背景设置失败:', error);
+        API.showToast('保存失败', 'error');
+      }
+    }
+
+    // 应用主题
+    function applyTheme(theme) {
+      if (theme === 'spring') {
+        document.body.classList.add('theme-spring');
+        // 显示灯笼
+        document.getElementById('springLanternLeft').style.display = 'block';
+        document.getElementById('springLanternRight').style.display = 'block';
+      } else {
+        document.body.classList.remove('theme-spring');
+        // 隐藏灯笼
+        document.getElementById('springLanternLeft').style.display = 'none';
+        document.getElementById('springLanternRight').style.display = 'none';
+      }
+    }
+
+    // 选择主题
+    function selectTheme(theme) {
+      selectedTheme = theme;
+      updateThemeUI();
+    }
+
+    // 更新主题UI
+    function updateThemeUI() {
+      document.querySelectorAll('.theme-option').forEach(el => {
+        el.classList.remove('selected');
+      });
+      document.getElementById(selectedTheme === 'spring' ? 'springThemeOption' : 'defaultThemeOption').classList.add('selected');
+      
+      document.getElementById('currentThemeText').textContent = 
+        currentTheme === 'spring' ? '新春主题' : '原神主题';
+    }
+
+    // 保存主题
+    async function saveTheme() {
+      if (selectedTheme === currentTheme) {
+        API.showToast('主题未更改');
+        return;
+      }
+
+      try {
+        await API.auth.updateTheme(selectedTheme);
+        currentTheme = selectedTheme;
+        
+        // 应用主题
+        applyTheme(selectedTheme);
+        
+        // 更新localStorage中的用户信息
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        user.theme = selectedTheme;
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        updateThemeUI();
+        API.showToast(`已切换到${selectedTheme === 'spring' ? '新春' : '原神'}主题`);
+      } catch (error) {
+        API.showToast('保存失败: ' + (error.message || '未知错误'), 'error');
+      }
+    }
+
+    // 创建粒子背景
+    const createParticles = () => {
+      const container = document.getElementById('particles');
+      for (let i = 0; i < 30; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 15 + 's';
+        particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+        container.appendChild(particle);
+      }
+    };
+
+    // 选择模式
+    const selectMode = (mode) => {
+      selectedMode = mode;
+      updateModeUI();
+    };
+
+    // 更新模式UI
+    const updateModeUI = () => {
+      document.querySelectorAll('.mode-option').forEach(el => {
+        el.classList.remove('selected');
+      });
+      document.getElementById(selectedMode + 'Option').classList.add('selected');
+      document.querySelector(`input[name="recordMode"][value="${selectedMode}"]`).checked = true;
+      
+      document.getElementById('currentModeText').textContent = 
+        currentMode === 'simple' ? '简洁模式' : '详细模式';
+    };
+
+    // 保存模式
+    const saveMode = async () => {
+      if (selectedMode === currentMode) {
+        API.showToast('设置未更改');
+        return;
+      }
+
+      try {
+        await API.auth.updateRecordMode(selectedMode);
+        currentMode = selectedMode;
+        
+        // 更新localStorage中的用户信息
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        user.recordMode = selectedMode;
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        updateModeUI();
+        API.showToast(`已切换到${selectedMode === 'simple' ? '简洁' : '详细'}模式`);
+      } catch (error) {
+        API.showToast('保存失败: ' + (error.message || '未知错误'), 'error');
+      }
+    };
+  </script>
+</body>
+</html>
