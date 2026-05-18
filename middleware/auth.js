@@ -1,7 +1,11 @@
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'genshin_wish_tracker_secret_key_2024_fall_back_key';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+    console.error('错误: 未设置 JWT_SECRET 环境变量');
+    process.exit(1);
+}
 
 const authMiddleware = (req, res, next) => {
   const token = req.header('Authorization')?.replace('Bearer ', '');
